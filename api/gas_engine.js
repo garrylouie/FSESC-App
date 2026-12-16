@@ -3208,98 +3208,6 @@ export function createEngine(ENV) {
   
   /* ------------------------------------------------------------------ */
   
-  function dashboard(token) {
-    var me = session_(token);
-    require_(me, 'dash.view');
-    return cachedResult_('dashboard', me, [], function () { return dashboard_(token, me); });
-  }
-  function dashboard_(token, me) {
-    var t = today_(), y = t.slice(0, 4), mStart = t.slice(0, 8) + '01', yStart = y + '-01-01';
-    var out = { today: t };
-    var canFs = can_(me, 'fs.view');
-  
-    // production estimate (all non-void logs) MTD and by unit YTD
-    var logsAll = read_('shift_logs').filter(function (r) { return r.void !== true && String(r.date) >= yStart; });
-    var full = buildLogs_(logsAll, read_('activities').filter(function (a) { return a.void !== true; }));
-    var prodMTD = 0, prodYTD = 0, byUnit = {}, unver = 0;
-    full.forEach(function (r) {
-      if (String(r.date) >= mStart) prodMTD += r.revenue;
-      prodYTD += r.revenue;
-      byUnit[r.unit_no] = (byUnit[r.unit_no] || 0) + r.revenue;
-      if (r.status !== 'Verified') unver++;
-    });
-    // week-over-week (last 7 days vs the 7 before)
-    var w0 = addDays_(t, -6), p0 = addDays_(t, -13), p1 = addDays_(t, -7), wk = { prod: 0, prod_prev: 0, logs: 0, logs_prev: 0, exp: 0, exp_prev: 0 };
-    var prevLogs = read_('shift_logs').filter(function (r) { return r.void !== true && String(r.date) >= p0 && String(r.date) < yStart; });
-    var fullPrev = prevLogs.length ? buildLogs_(prevLogs, read_('activities').filter(function (a) { return a.void !== true; })) : [];
-    full.concat(fullPrev).forEach(function (r) {
-      var d = String(r.date);
-      if (d >= w0 && d <= t) { wk.prod += r.revenue; wk.logs++; }
-      else if (d >= p0 && d <= p1) { wk.prod_prev += r.revenue; wk.logs_prev++; }
-    });
-    read_('expenses').forEach(function (e) {
-      if (e.void === true || e.status === 'Returned') return;
-      var d = String(e.date).slice(0, 10), a = Number(e.amount) || 0;
-      if (d >= w0 && d <= t) wk.exp += a; else if (d >= p0 && d <= p1) wk.exp_prev += a;
-    });
-    Object.keys(wk).forEach(function (k) { wk[k] = round2_(wk[k]); });
-    out.week = wk;
-    out.production = { mtd: round2_(prodMTD), ytd: round2_(prodYTD), unverified_logs: unver,
-                       by_unit: Object.keys(byUnit).sort().map(function (k) { return { unit: k, revenue: round2_(byUnit[k]) }; }) };
-  
-    if (canFs) {
-      var mtd = fsCompute_({ from: mStart, to: t, noBs: true }), ytd = fsCompute_({ from: yStart, to: t });
-      out.fs = { mtd: mtd.is, ytd: ytd.is, bs: ytd.bs, cash_ytd: ytd.cash };
-      // 12-month trend
-      var trend = [];
-      for (var k = 11; k >= 0; k--) {
-        var d0 = addMonths_(mStart, -k), d1 = addDays_(addMonths_(d0, 1), -1);
-        var s = fsCompute_({ from: d0, to: d1 < t ? d1 : t, noBs: true });
-        trend.push({ month: d0.slice(0, 7), revenue: s.is.total_revenue, expenses: round2_(s.is.total_direct + s.is.total_opex + s.is.total_finance), net: s.is.net_income });
-      }
-      out.trend = trend;
-      var cat = {};
-      read_('expenses').forEach(function (e) {
-        if (e.void === true || e.status === 'Returned' || String(e.date) < yStart) return;
-        cat[e.category] = (cat[e.category] || 0) + (Number(e.amount) || 0);
-      });
-      out.expense_by_category = Object.keys(cat).map(function (k) { return { category: k, amount: round2_(cat[k]) }; })
-                                   .sort(function (a, b) { return b.amount - a.amount; });
-    }
-    if (can_(me, 'bill.view')) {
-      var ag = arAging(token);
-      out.ar = { total: ag.total, overdue: round2_(ag.buckets.d1_30 + ag.buckets.d31_60 + ag.buckets.d61_90 + ag.buckets.d90), buckets: ag.buckets };
-      out.draft_invoices = read_('invoices').filter(function (i) { return i.void !== true && i.status === 'Draft'; }).length;
-    }
-    if (can_(me, 'loans.view')) {
-      var L = listLoans(token);
-      out.loans = { principal: L.total_balance, interest_due: L.total_interest_due, arrears: L.total_arrears, count: L.rows.filter(function (r) { return r.status !== 'Closed'; }).length };
-    }
-    if (can_(me, 'adv.view')) {
-      var A = listAdvances(token, { state: 'Not liquidated' });
-      out.advances = { outstanding: A.outstanding, overdue: A.rows.filter(function (a) { return a.state === 'Overdue'; }).length,
-                       to_approve: A.rows.reduce(function (s, a) { return s + a.pending; }, 0) };
-    }
-    // fleet: last 7 closed days
-    try {
-      var av = availabilityReport(token, { from: addDays_(t, -7), to: addDays_(t, -1) });
-      out.fleet = { PA: av.fleet.PA, MA: av.fleet.MA, UA: av.fleet.UA, EU: av.fleet.EU, coverage: av.fleet.coverage, unverified_h: av.fleet.pending, days: av.closed_days };
-    } catch (e) { out.fleet = null; }
-    try {
-      var avp = availabilityReport(token, { from: addDays_(t, -14), to: addDays_(t, -8) });
-      out.fleet_prev = avp.closed_days ? { PA: avp.fleet.PA, UA: avp.fleet.UA } : null;
-    } catch (e) { out.fleet_prev = null; }
-    if (can_(me, 'maint.view')) {
-      var wos = read_('work_orders').filter(function (w) { return w.void !== true && w.status !== 'Completed' && w.status !== 'Cancelled'; });
-      var pm = pmStatus(token).rows;
-      out.maint = { open: wos.length, down_now: wos.filter(function (w) { return w.down_start && !w.down_end; }).map(function (w) { return w.unit_no; }).filter(function (u, i, a) { return a.indexOf(u) === i; }),
-                    pm_overdue: pm.filter(function (p) { return p.state === 'Overdue'; }).length, pm_due_soon: pm.filter(function (p) { return p.state === 'Due soon'; }).length };
-    }
-    var sub = read_('expenses').filter(function (e) { return e.void !== true && e.status === 'Submitted'; });
-    out.pending = { expenses: sub.length, expenses_amount: round2_(sub.reduce(function (s, e) { return s + (Number(e.amount) || 0); }, 0)),
-                    logs: unver, gaps: read_('gaps').filter(function (g) { return g.void !== true && g.status === 'Pending'; }).length };
-    return out;
-  }
   
 
   /* ======================= Import.gs ======================= */
@@ -3486,6 +3394,118 @@ export function createEngine(ENV) {
       loan_payments: { rows: lp.length, amount: round2_(lp.reduce(function (s, p) { return s + Number(p.amount); }, 0)) },
       incentives: read_('incentives').filter(function (i) { return i.source === '2026-import'; }).length
     };
+  }
+
+  /* ================= DASHBOARD WITH YEAR / MONTH FILTER (Supabase edition) =================
+     opts = { year: 'YYYY', month: '' | '01'..'12' }. Without opts it is the original dashboard: this month, year to date,
+     the last 12 months. With a filter, the month and year figures, the breakdowns, the 12-month trend and the balance
+     items run to the end of the chosen period. Receivables, loans, advances, fleet, maintenance, the last-7-days cards
+     and "Needs attention" are always as of today. */
+  function dashboard(token, opts) {
+    var me = session_(token);
+    require_(me, 'dash.view');
+    return dashboard_(token, me, opts || {});
+  }
+  function dashYears_() {
+    var ys = {}, add = function (d) { var y = String(d || '').slice(0, 4); if (/^\d{4}$/.test(y)) ys[y] = 1; };
+    read_('expenses').forEach(function (e) { if (e.void !== true) add(e.date); });
+    read_('invoices').forEach(function (i) { if (i.void !== true) add(i.period_key); });
+    read_('shift_logs').forEach(function (r) { if (r.void !== true) add(r.date); });
+    ys[today_().slice(0, 4)] = 1;
+    return Object.keys(ys).filter(function (y) { return y <= today_().slice(0, 4); }).sort().reverse();
+  }
+  function dashboard_(token, me, opts) {
+    var t = today_(), cy = t.slice(0, 4);
+    var y = /^\d{4}$/.test(String(opts.year || '')) && String(opts.year) <= cy ? String(opts.year) : cy;
+    var m = /^(0[1-9]|1[0-2])$/.test(String(opts.month || '')) ? String(opts.month) : '';
+    var yStart = y + '-01-01', pe;
+    if (m) { var m0 = y + '-' + m + '-01', m1 = addDays_(addMonths_(m0, 1), -1); pe = m0 > t ? m1 : (m1 < t ? m1 : t); }
+    else pe = y === cy ? t : y + '-12-31';
+    var mStart = pe.slice(0, 8) + '01', scopeFrom = m ? mStart : yStart;
+    var out = { today: t, period: { year: y, month: m, filtered: !!(opts.year || opts.month) && !(y === cy && !m),
+                                    years: dashYears_(), month_from: mStart, year_from: yStart, to: pe, scope_from: scopeFrom } };
+    var canFs = can_(me, 'fs.view');
+    var acts = read_('activities').filter(function (a) { return a.void !== true; });
+    var logsRaw = read_('shift_logs').filter(function (r) { return r.void !== true; });
+
+    // production estimate: month card, year card, by unit for the filter scope
+    var full = buildLogs_(logsRaw.filter(function (r) { var d = String(r.date); return d >= yStart && d <= pe; }), acts);
+    var prodMTD = 0, prodYTD = 0, byUnit = {};
+    full.forEach(function (r) {
+      var d = String(r.date);
+      if (d >= mStart) prodMTD += r.revenue;
+      prodYTD += r.revenue;
+      if (d >= scopeFrom) byUnit[r.unit_no] = (byUnit[r.unit_no] || 0) + r.revenue;
+    });
+    var unver = logsRaw.filter(function (r) { return String(r.date) >= cy + '-01-01' && r.status !== 'Verified'; }).length;
+    // week-over-week (last 7 days vs the 7 before) — always as of today
+    var w0 = addDays_(t, -6), p0 = addDays_(t, -13), p1 = addDays_(t, -7), wk = { prod: 0, prod_prev: 0, logs: 0, logs_prev: 0, exp: 0, exp_prev: 0 };
+    buildLogs_(logsRaw.filter(function (r) { var d = String(r.date); return d >= p0 && d <= t; }), acts).forEach(function (r) {
+      var d = String(r.date);
+      if (d >= w0 && d <= t) { wk.prod += r.revenue; wk.logs++; }
+      else if (d >= p0 && d <= p1) { wk.prod_prev += r.revenue; wk.logs_prev++; }
+    });
+    read_('expenses').forEach(function (e) {
+      if (e.void === true || e.status === 'Returned') return;
+      var d = String(e.date).slice(0, 10), a = Number(e.amount) || 0;
+      if (d >= w0 && d <= t) wk.exp += a; else if (d >= p0 && d <= p1) wk.exp_prev += a;
+    });
+    Object.keys(wk).forEach(function (k) { wk[k] = round2_(wk[k]); });
+    out.week = wk;
+    out.production = { mtd: round2_(prodMTD), ytd: round2_(prodYTD), unverified_logs: unver,
+                       by_unit: Object.keys(byUnit).sort().map(function (k) { return { unit: k, revenue: round2_(byUnit[k]) }; }) };
+
+    if (canFs) {
+      var mtd = fsCompute_({ from: mStart, to: pe, noBs: true }), ytd = fsCompute_({ from: yStart, to: pe });
+      out.fs = { mtd: mtd.is, ytd: ytd.is, bs: ytd.bs, cash_ytd: ytd.cash };
+      var trend = [];   // 12 months ending with the period's last month
+      for (var k = 11; k >= 0; k--) {
+        var d0 = addMonths_(mStart, -k), d1 = addDays_(addMonths_(d0, 1), -1);
+        var s = fsCompute_({ from: d0, to: d1 < pe ? d1 : pe, noBs: true });
+        trend.push({ month: d0.slice(0, 7), revenue: s.is.total_revenue, expenses: round2_(s.is.total_direct + s.is.total_opex + s.is.total_finance), net: s.is.net_income });
+      }
+      out.trend = trend;
+      var cat = {};
+      read_('expenses').forEach(function (e) {
+        var d = String(e.date).slice(0, 10);
+        if (e.void === true || e.status === 'Returned' || d < scopeFrom || d > pe) return;
+        cat[e.category] = (cat[e.category] || 0) + (Number(e.amount) || 0);
+      });
+      out.expense_by_category = Object.keys(cat).map(function (k) { return { category: k, amount: round2_(cat[k]) }; })
+                                   .sort(function (a, b) { return b.amount - a.amount; });
+    }
+    if (can_(me, 'bill.view')) {
+      var ag = arAging(token);
+      out.ar = { total: ag.total, overdue: round2_(ag.buckets.d1_30 + ag.buckets.d31_60 + ag.buckets.d61_90 + ag.buckets.d90), buckets: ag.buckets };
+      out.draft_invoices = read_('invoices').filter(function (i) { return i.void !== true && i.status === 'Draft'; }).length;
+    }
+    if (can_(me, 'loans.view')) {
+      var L = listLoans(token);
+      out.loans = { principal: L.total_balance, interest_due: L.total_interest_due, arrears: L.total_arrears, count: L.rows.filter(function (r) { return r.status !== 'Closed'; }).length };
+    }
+    if (can_(me, 'adv.view')) {
+      var A = listAdvances(token, { state: 'Not liquidated' });
+      out.advances = { outstanding: A.outstanding, overdue: A.rows.filter(function (a) { return a.state === 'Overdue'; }).length,
+                       to_approve: A.rows.reduce(function (s, a) { return s + a.pending; }, 0) };
+    }
+    try {
+      var av = availabilityReport(token, { from: addDays_(t, -7), to: addDays_(t, -1) });
+      out.fleet = { PA: av.fleet.PA, MA: av.fleet.MA, UA: av.fleet.UA, EU: av.fleet.EU, coverage: av.fleet.coverage, unverified_h: av.fleet.pending, days: av.closed_days };
+    } catch (e) { out.fleet = null; }
+    try {
+      var avp = availabilityReport(token, { from: addDays_(t, -14), to: addDays_(t, -8) });
+      out.fleet_prev = avp.closed_days ? { PA: avp.fleet.PA, UA: avp.fleet.UA } : null;
+    } catch (e) { out.fleet_prev = null; }
+    if (can_(me, 'maint.view')) {
+      var wos = read_('work_orders').filter(function (w) { return w.void !== true && w.status !== 'Completed' && w.status !== 'Cancelled'; });
+      var pm = pmStatus(token).rows;
+      out.maint = { open: wos.length, down_now: wos.filter(function (w) { return w.down_start && !w.down_end; }).map(function (w) { return w.unit_no; }).filter(function (u, i, a) { return a.indexOf(u) === i; }),
+                    pm_overdue: pm.filter(function (p) { return p.state === 'Overdue'; }).length, pm_due_soon: pm.filter(function (p) { return p.state === 'Due soon'; }).length };
+    }
+    var sub = read_('expenses').filter(function (e) { return e.void !== true && e.status === 'Submitted'; });
+    out.pending = { expenses: sub.length, expenses_amount: round2_(sub.reduce(function (s, e) { return s + (Number(e.amount) || 0); }, 0)),
+                    logs: unver, gaps: read_('gaps').filter(function (g) { return g.void !== true && g.status === 'Pending'; }).length };
+    return out;
   }
 
   const API = { approveExpense: approveExpense, approveGaps: approveGaps, approveLiquidation: approveLiquidation, arAging: arAging, attendanceSummary: attendanceSummary, availabilityReport: availabilityReport, dashboard: dashboard, finalizeIncentives: finalizeIncentives, financialStatements: financialStatements, getAttendance: getAttendance, getBootData: getBootData, getInvoice: getInvoice, getLoan: getLoan, getMasterMeta: getMasterMeta, getProduction: getProduction, incentivesReport: incentivesReport, issueInvoice: issueInvoice, listAdvances: listAdvances, listDowntime: listDowntime, listExpenses: listExpenses, listGaps: listGaps, listInvoices: listInvoices, listLoans: listLoans, listMaster: listMaster, listProduction: listProduction, listWorkOrders: listWorkOrders, maintenanceSummary: maintenanceSummary, periodDashboard: periodDashboard, periodTransactions: periodTransactions, pmStatus: pmStatus, prepareInvoice: prepareInvoice, previewLoanPayment: previewLoanPayment, rebuildGaps: rebuildGaps, reopenGaps: reopenGaps, returnExpense: returnExpense, saveAttendance: saveAttendance, saveCollection: saveCollection, saveExpense: saveExpense, saveInvoiceDraft: saveInvoiceDraft, saveLiquidation: saveLiquidation, saveLoan: saveLoan, saveLoanPayment: saveLoanPayment, saveMaster: saveMaster, saveProduction: saveProduction, saveWorkOrder: saveWorkOrder, verifyProduction: verifyProduction, voidCollection: voidCollection, voidExpense: voidExpense, voidIncentives: voidIncentives, voidInvoice: voidInvoice, voidLiquidation: voidLiquidation, voidLoanPayment: voidLoanPayment, voidProduction: voidProduction, voidWorkOrder: voidWorkOrder, lock2026: lock2026Api, dailyGapJob: dailyGapJobApi, importRows: importRowsApi, postImport2026: postImport2026Api };

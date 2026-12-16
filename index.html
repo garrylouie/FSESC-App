@@ -743,7 +743,10 @@
 
   <!-- ===== DASHBOARD ===== -->
   <section id="scrDash" class="hidden">
-    <div class="row noprint" style="justify-content:flex-end;margin:0 0 12px">
+    <div class="row noprint" style="justify-content:flex-end;margin:0 0 12px;gap:8px">
+      <select id="dbYear" onchange="openDash()" style="width:auto" title="Year"></select>
+      <select id="dbMonth" onchange="openDash()" style="width:auto" title="Month"><option value="">All months</option><option value="01">January</option><option value="02">February</option><option value="03">March</option><option value="04">April</option><option value="05">May</option><option value="06">June</option><option value="07">July</option><option value="08">August</option><option value="09">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option></select>
+      <span style="flex:1"></span>
       <button class="btn ghost small" onclick="openPerf()">Daily · MTD · YTD →</button>
       <button class="btn ghost small" onclick="openDash()">↻ Refresh</button>
     </div>
@@ -1998,10 +2001,25 @@ function delta(cur, prev, fmt, inverse){
 function statCard(icon, num, dl, label, go){
   return '<div class="stat"'+(go?' style="cursor:pointer" onclick="'+go+'"':'')+'><div class="ic">' + ico(icon) + '</div><div><div class="num">' + num + dl + '</div><div class="lb">' + label + '</div></div></div>';
 }
+function dbFilter(){
+  var y = $('dbYear').value, m = $('dbMonth').value, cy = ((S.boot && S.boot.today) || '').slice(0, 4);
+  return (!m && (!y || y === cy)) ? null : { year: y || cy, month: m };
+}
 function openDash(){
   show('scrDash');
-  dashGet(function(d){
-    var w = d.week, h = '<div class="stats">';
+  var f = dbFilter(), get = f ? function(cb){ call('dashboard', [S.token, f], cb); } : dashGet;
+  get(function(d){
+    var P = d.period || {}, mn = function(s){ return new Date(s + 'T00:00:00').toLocaleDateString('en-PH', { month:'short', year:'numeric' }); };
+    if (P.years) $('dbYear').innerHTML = P.years.map(function(y){ return '<option' + (y === P.year ? ' selected' : '') + '>' + esc(y) + '</option>'; }).join('');
+    $('dbMonth').value = P.month || '';
+    var L = { f: !!P.filtered, m: 'MTD', y: 'YTD', scope: 'YTD', side: 'MTD', now: '' };
+    if (L.f) {
+      L.m = mn(P.month_from);
+      L.y = P.month ? (P.month === '01' ? L.m : 'Jan–' + L.m) : (P.to === P.year + '-12-31' ? P.year : P.year + ' to date');
+      L.scope = P.month ? L.m : L.y; L.side = P.month ? L.y : L.m; L.now = ' · today';
+    }
+    var w = d.week, h = L.f ? '<p class="muted" style="margin:0 0 12px">Showing <b>' + esc(L.scope) + '</b>. Receivables, loans, advances, fleet, last-7-days cards and “Needs attention” are as of today.</p>' : '';
+    h += '<div class="stats">';
     h += statCard('truck', php0(w.prod), delta(w.prod, w.prod_prev, php0), 'Production value · last 7 days', "show('scrProdList');loadProd()");
     h += statCard('list', w.logs, delta(w.logs, w.logs_prev, function(x){ return x; }), 'Shift logs · last 7 days', "show('scrProdList');loadProd()");
     if (d.fleet && d.fleet.days) h += statCard('gauge', pctv(d.fleet.PA), d.fleet_prev ? delta(d.fleet.PA, d.fleet_prev.PA, function(x){ return x.toFixed(1) + ' pts'; }) : '', 'Fleet physical availability', 'openAvail()');
@@ -2010,13 +2028,14 @@ function openDash(){
     // column 1: breakdowns
     if (d.expense_by_category && d.expense_by_category.length) {
       var tot = d.expense_by_category.reduce(function(s,x){ return s + x.amount; }, 0);
-      h += breakdown('Spending breakdown (YTD):', d.expense_by_category.map(function(x){ return { n:x.category, v:x.amount }; }), php0(tot),
-             d.fs ? '<span class="' + (d.fs.mtd ? 'muted' : '') + '">' + php0(d.fs.mtd.total_direct + d.fs.mtd.total_opex + d.fs.mtd.total_finance) + ' MTD</span>' : '');
+      var sf = d.fs ? (P.month && L.f ? d.fs.ytd : d.fs.mtd) : null;
+      h += breakdown('Spending breakdown (' + esc(L.scope) + '):', d.expense_by_category.map(function(x){ return { n:x.category, v:x.amount }; }), php0(tot),
+             sf ? '<span class="muted">' + php0(sf.total_direct + sf.total_opex + sf.total_finance) + ' ' + esc(L.side) + '</span>' : '');
     }
     if (d.production.by_unit.length) {
       var pt = d.production.by_unit.reduce(function(s,x){ return s + x.revenue; }, 0);
-      h += breakdown('Production by unit (YTD):', d.production.by_unit.slice().sort(function(a,b){ return b.revenue - a.revenue; }).map(function(x){ return { n:x.unit, v:x.revenue }; }),
-             php0(pt), '<span style="color:var(--ok)">+' + php0(d.production.mtd) + ' MTD</span>');
+      h += breakdown('Production by unit (' + esc(L.scope) + '):', d.production.by_unit.slice().sort(function(a,b){ return b.revenue - a.revenue; }).map(function(x){ return { n:x.unit, v:x.revenue }; }),
+             php0(pt), '<span style="color:var(--ok)">' + (P.month && L.f ? '' : '+') + php0(P.month && L.f ? d.production.ytd : d.production.mtd) + ' ' + esc(L.side) + '</span>');
     }
     h += '</div><div>';
     // column 2: needs attention
@@ -2028,7 +2047,7 @@ function openDash(){
                    if (d.maint.pm_overdue || d.maint.pm_due_soon) att.push([d.maint.pm_overdue + d.maint.pm_due_soon, 'PM services due (' + d.maint.pm_overdue + ' overdue)', 'openPM()']); }
     if (d.advances && (d.advances.overdue || d.advances.to_approve)) att.push([d.advances.overdue + d.advances.to_approve, 'Cash advances overdue / to approve', 'openAdv()']);
     if (d.draft_invoices) att.push([d.draft_invoices, 'Draft billings not issued', 'openBilling()']);
-    h += '<div class="panel"><h3>Needs attention:</h3><div class="bigl">' + (att.length ? att.map(function(a){
+    h += '<div class="panel"><h3>Needs attention' + (L.f ? ' (today)' : '') + ':</h3><div class="bigl">' + (att.length ? att.map(function(a){
       return '<div class="link" onclick="'+a[2]+'"><div class="bn">' + a[0] + '</div><div class="bt">' + esc(a[1]) + '</div></div>'; }).join('') : '<div><div class="bt">Nothing pending ✓</div></div>') + '</div></div>';
     if (d.fleet && d.fleet.days) {
       h += '<div class="panel"><h3>Fleet · last ' + d.fleet.days + ' closed days:</h3><div class="bigl" style="display:grid;grid-template-columns:1fr 1fr;column-gap:16px">' +
@@ -2039,20 +2058,20 @@ function openDash(){
     h += '</div><div>';
     // column 3: position + top lists
     var pos = [];
-    if (d.fs) pos.push(['Net income · YTD', d.fs.ytd.net_income, d.fs.ytd.margin == null ? '' : pctv(d.fs.ytd.margin) + ' margin', 'openFS()']);
-    if (d.ar) pos.push(['Receivables', d.ar.total, d.ar.overdue ? php0(d.ar.overdue) + ' overdue' : 'none overdue', 'openBilling()']);
-    if (d.loans) pos.push(['Loans payoff', d.loans.principal + d.loans.interest_due, d.loans.count + ' active' + (d.loans.arrears ? ' · arrears ' + php0(d.loans.arrears) : ''), 'openLoans()']);
-    if (d.advances) pos.push(['Cash advances out', d.advances.outstanding, d.advances.overdue + ' overdue', 'openAdv()']);
-    if (d.fs) pos.push(['Cash in − out · YTD', d.fs.cash_ytd.net, 'collections + loans − payments', 'openFS()']);
+    if (d.fs) pos.push(['Net income · ' + L.y, d.fs.ytd.net_income, d.fs.ytd.margin == null ? '' : pctv(d.fs.ytd.margin) + ' margin', 'openFS()']);
+    if (d.ar) pos.push(['Receivables' + L.now, d.ar.total, d.ar.overdue ? php0(d.ar.overdue) + ' overdue' : 'none overdue', 'openBilling()']);
+    if (d.loans) pos.push(['Loans payoff' + L.now, d.loans.principal + d.loans.interest_due, d.loans.count + ' active' + (d.loans.arrears ? ' · arrears ' + php0(d.loans.arrears) : ''), 'openLoans()']);
+    if (d.advances) pos.push(['Cash advances out' + L.now, d.advances.outstanding, d.advances.overdue + ' overdue', 'openAdv()']);
+    if (d.fs) pos.push(['Cash in − out · ' + L.y, d.fs.cash_ytd.net, 'collections + loans − payments', 'openFS()']);
     if (pos.length) h += '<div class="panel"><h3>Position:</h3><div class="topl">' + pos.map(function(p){
       return '<div style="cursor:pointer" onclick="'+p[3]+'"><div class="tn">' + esc(p[0]) + '</div><div class="tv"' + (p[1] < 0 ? ' style="color:var(--bad)"' : '') + '>' + php(p[1]) + '</div><div class="muted" style="font-size:12.5px">' + esc(p[2]) + '</div></div>'; }).join('') + '</div></div>';
     var topU = d.production.by_unit.slice().sort(function(a,b){ return b.revenue - a.revenue; }).slice(0, 3);
-    if (topU.length) h += '<div class="panel"><h3>Top units: <b style="color:var(--text)">production value</b></h3><div class="topl">' +
+    if (topU.length) h += '<div class="panel"><h3>Top units: <b style="color:var(--text)">production value</b>' + (L.f ? ' · ' + esc(L.scope) : '') + '</h3><div class="topl">' +
       topU.map(function(u){ return '<div><div class="tn">' + esc(u.unit) + '</div><div class="tv">' + php(u.revenue) + '</div></div>'; }).join('') + '</div></div>';
     h += '</div></div>';
     if (d.trend) {
       var mx = Math.max.apply(null, d.trend.map(function(x){ return Math.max(x.revenue, x.expenses); }).concat([1]));
-      h += '<div class="panel"><h3>Revenue vs costs · 12 months <span class="muted" style="font-size:13px">(<span style="color:#3CC29A">■</span> revenue <span style="color:#2E5F8F">■</span> costs)</span></h3><div class="bars">' +
+      h += '<div class="panel"><h3>Revenue vs costs · 12 months' + (L.f ? ' to ' + esc(L.m) : '') + ' <span class="muted" style="font-size:13px">(<span style="color:#3CC29A">■</span> revenue <span style="color:#2E5F8F">■</span> costs)</span></h3><div class="bars">' +
         d.trend.map(function(x){ return '<div class="g" title="'+x.month+': revenue '+php(x.revenue)+', costs '+php(x.expenses)+', net '+php(x.net)+'"><div class="b" style="background:#3CC29A;height:'+(x.revenue/mx*100)+'%"></div><div class="b" style="background:#2E5F8F;height:'+(x.expenses/mx*100)+'%"></div></div>'; }).join('') +
         '</div><div class="barlbl">' + d.trend.map(function(x){ return '<div>'+x.month.slice(2)+'</div>'; }).join('') + '</div></div>';
     }
