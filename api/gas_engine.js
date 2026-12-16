@@ -3090,7 +3090,7 @@ export function createEngine(ENV) {
     read_('invoice_lines').forEach(function (l) {
       if (!invIds[l.invoice_id]) return;
       var ty = types[l.activity];
-      add(ty && ty.account_code ? ty.account_code : '4000', Number(l.amount) || 0, 'Revenue — 2026 billing (activities not split)');
+      add(ty && ty.account_code ? ty.account_code : '4000', Number(l.amount) || 0, 'Revenue — imported billing (activities not split)');
     });
   
     // ---- expenses
