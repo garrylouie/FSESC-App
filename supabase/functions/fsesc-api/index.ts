@@ -3,7 +3,7 @@
 // Security: the browser only holds the publishable key; every table has RLS with no policies, so data is reachable
 // only through this function, which verifies the Supabase login and the user's FSESC role on every call.
 import postgres from 'npm:postgres@3.4.5';
-import { handle } from 'https://cdn.jsdelivr.net/gh/garrylouie/FSESC-App@d2d27006f0008f50b72d28f693d5f6cc32b513a0/api/core.js';
+import { handle } from 'https://cdn.jsdelivr.net/gh/garrylouie/FSESC-App@29e643dc8f4ccbc437b1aeaacf316129f7e0393e/api/core.js';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
