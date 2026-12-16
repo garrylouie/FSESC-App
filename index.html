@@ -791,8 +791,17 @@
       <h2>Master Lists</h2>
       <button class="btn ghost small" onclick="show('scrHome')">← Home</button>
     </div>
-    <div id="dataTools" class="hidden" style="border:1px dashed #c9a227;border-radius:10px;padding:12px;margin:8px 0 16px">
-      <b>Data tools (Owner)</b>
+    <select id="mlTable" onchange="loadMaster()" style="max-width:320px"></select>
+    <h2 id="mfTitle" style="font-size:15px;margin-top:16px">Add new</h2>
+    <div class="grid" id="mfFields"></div>
+    <div id="mfMsg"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn" onclick="saveMaster()">Save</button>
+      <button class="btn ghost" onclick="masterForm()">Clear / add new</button>
+    </div>
+    <div class="scroll" style="margin-top:16px"><table><thead id="mlHead"></thead><tbody id="mlBody"></tbody></table></div>
+    <details id="dataTools" class="hidden" style="border:1px dashed #c9a227;border-radius:10px;padding:12px;margin:20px 0 0">
+      <summary style="cursor:pointer;font-weight:700">Data tools (Owner): 2026 import, lock periods, voided records</summary>
       <p class="muted" style="margin:6px 0">Import 2026 history from <i>FSESC_2026_Import.xlsx</i>. Safe to run again: rows already imported are skipped.</p>
       <div class="row"><input type="file" id="impFile" accept=".xlsx" style="max-width:320px">
         <button class="btn small" onclick="import2026()">Import 2026 data</button>
@@ -803,16 +812,7 @@
       <p class="muted" style="margin:6px 0">Permanently delete records that were voided. A full copy is kept in the audit log.</p>
       <div class="row"><select id="dvTable" style="max-width:260px" onchange="loadVoided()"></select></div>
       <div id="dvMsg"></div><div class="scroll"><table><tbody id="dvBody"></tbody></table></div>
-    </div>
-    <select id="mlTable" onchange="loadMaster()" style="max-width:320px"></select>
-    <h2 id="mfTitle" style="font-size:15px;margin-top:16px">Add new</h2>
-    <div class="grid" id="mfFields"></div>
-    <div id="mfMsg"></div>
-    <div class="row" style="margin-top:12px">
-      <button class="btn" onclick="saveMaster()">Save</button>
-      <button class="btn ghost" onclick="masterForm()">Clear / add new</button>
-    </div>
-    <div class="scroll" style="margin-top:16px"><table><thead id="mlHead"></thead><tbody id="mlBody"></tbody></table></div>
+    </details>
   </section>
 
   <!-- ===== USERS ===== -->
@@ -1102,7 +1102,7 @@ function boot(stay){
     $('testBanner').classList.toggle('hidden', !b.test_mode);
     fillSelect('ef_department', b.departments);
     fillSelect('ef_category', b.categories.filter(function(c){ return c.type !== 'Financing'; }).map(function(c){return c.name;}));
-    fillSelect('ef_unit_no', b.units);
+    fillSelect('ef_unit_no', b.assets || b.units);
     fillSelect('ef_payment_method', b.payment_methods);
     fillSelect('ef_paid_from', b.cash_accounts);
     $('btnNewExp').classList.toggle('hidden', !has('expense.create'));
@@ -1143,7 +1143,7 @@ function navItems(){
     { g:'People', label:'Attendance', icon:'cal', scr:'scrAtt', on:has('att.view'), go:openAtt, sub:'Daily, per person' },
     { g:'People', label:'Incentives', icon:'gift', scr:'scrInc', on:has('inc.view'), go:openInc, sub:'Per cutoff' },
     { g:'Administration', label:'Users', icon:'user', scr:'scrUsers', on:has('users.manage'), go:function(){ show('scrUsers'); loadUsers(); }, sub:'Logins, roles, PINs' },
-    { g:'Administration', label:'Master lists', icon:'list', scr:'scrMasters', on:has('masters.manage'), go:openMasters, sub:'Units, rates, customers' }
+    { g:'Administration', label:'Master lists', icon:'list', scr:'scrMasters', on:has('masters.manage'), go:openMasters, sub:'Board, assets, employees, projects' }
   ].filter(function(x){ return x.on; });
 }
 function ctaItems(){
@@ -2055,6 +2055,9 @@ function openDash(){
                    if (d.maint.pm_overdue || d.maint.pm_due_soon) att.push([d.maint.pm_overdue + d.maint.pm_due_soon, 'PM services due (' + d.maint.pm_overdue + ' overdue)', 'openPM()']); }
     if (d.advances && (d.advances.overdue || d.advances.to_approve)) att.push([d.advances.overdue + d.advances.to_approve, 'Cash advances overdue / to approve', 'openAdv()']);
     if (d.draft_invoices) att.push([d.draft_invoices, 'Draft billings not issued', 'openBilling()']);
+    if (d.pending.permits && (d.pending.permits.expired || d.pending.permits.soon))
+      att.push([d.pending.permits.expired + d.pending.permits.soon, 'Permits / insurance ' + (d.pending.permits.expired ? d.pending.permits.expired + ' expired, ' : '') + d.pending.permits.soon + ' expiring in 30 days',
+                has('masters.manage') ? "openMastersAt('permits')" : '']);
     h += '<div class="panel"><h3>Needs attention' + (L.f ? ' (today)' : '') + ':</h3><div class="bigl">' + (att.length ? att.map(function(a){
       return '<div class="link" onclick="'+a[2]+'"><div class="bn">' + a[0] + '</div><div class="bt">' + esc(a[1]) + '</div></div>'; }).join('') : '<div><div class="bt">Nothing pending ✓</div></div>') + '</div></div>';
     if (d.fleet && d.fleet.days) {
@@ -2268,10 +2271,14 @@ function openMasters(){
   call('getMasterMeta', [S.token], function(m){
     ML.meta = m;
     var cur = $('mlTable').value;
-    $('mlTable').innerHTML = Object.keys(m.masters).map(function(k){ return '<option value="'+k+'"'+(k===cur?' selected':'')+'>'+esc(m.masters[k].label)+'</option>'; }).join('');
+    var grp = {}, order = [];
+    Object.keys(m.masters).forEach(function(k){ var g = m.masters[k].group || 'Lists'; if (!grp[g]) { grp[g] = []; order.push(g); } grp[g].push(k); });
+    $('mlTable').innerHTML = order.map(function(g){ return '<optgroup label="'+esc(g)+'">' + grp[g].map(function(k){
+      return '<option value="'+k+'"'+(k===cur?' selected':'')+'>'+esc(m.masters[k].label)+'</option>'; }).join('') + '</optgroup>'; }).join('');
     loadMaster();
   });
 }
+function openMastersAt(t){ $('mlTable').innerHTML = '<option value="'+t+'" selected></option>'; openMasters(); }
 function curM(){ return ML.meta.masters[$('mlTable').value]; }
 function loadMaster(){
   var t = $('mlTable').value, M = curM();

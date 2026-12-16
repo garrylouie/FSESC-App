@@ -341,14 +341,15 @@ export function createEngine(ENV) {
         return { name: r.category, type: r.category_type, needs_unit: r.needs_unit === true }; }),
       payment_methods: read_('payment_methods').filter(active).map(function (r) { return r.method; }),
       cash_accounts: read_('cash_accounts').filter(active).map(function (r) { return r.account; }),
-      units: read_('units').filter(active).map(function (r) { return r.unit_no; }),
+      units: read_('units').filter(active).filter(isFleet_).map(function (r) { return r.unit_no; }),
+      assets: read_('units').filter(active).map(function (r) { return r.unit_no; }),
       operators: read_('operators').filter(function (r) { return r.active === true && (!r.position || r.position === 'Operator'); })
                    .map(function (r) { return { id: r.operator_id, name: r.name }; }),
       personnel: read_('operators').filter(active).map(function (r) { return { id: r.operator_id, name: r.name, position: r.position || 'Operator' }; }),
       loan_types: LOAN_TYPES,
       loan_methods: LOAN_METHODS,
       go_live: String(setting_('go_live_date') || '2027-01-01'),
-      shifts: SHIFTS,
+      shifts: shiftNames_(true),
       activity_types: read_('activity_types').filter(active).map(function (a) {
         return { name: a.activity, basis: a.basis, rate_key: a.rate_key, factor_key: a.factor_key,
                  cls: a['class'], needs_remark: a.needs_remark === true,
@@ -673,7 +674,7 @@ export function createEngine(ENV) {
       var h = { date: t(d.date), unit_no: t(d.unit_no), shift: t(d.shift), remarks: t(d.remarks), customer_id: t(d.customer_id),
                 source_doc: t(d.source_doc).toUpperCase() };
   
-      var units = read_('units').filter(function (u) { return u.active === true; }).map(function (u) { return u.unit_no; });
+      var units = read_('units').filter(function (u) { return u.active === true && isFleet_(u); }).map(function (u) { return u.unit_no; });
       var ops = {};
       read_('operators').forEach(function (o) { if (o.active === true) ops[o.operator_id] = o.name; });
       var dt = parseDate_(h.date);
@@ -688,7 +689,7 @@ export function createEngine(ENV) {
         if (periodLocked_(h.period_key)) errors.push('Period ' + h.period_key + ' is locked.');
       }
       if (units.indexOf(h.unit_no) < 0) errors.push('Choose a Unit from the list.');
-      if (SHIFTS.indexOf(h.shift) < 0) errors.push('Choose a Shift.');
+      if (shiftNames_(false).indexOf(h.shift) < 0) errors.push('Choose a Shift.');
       var custs = activeCustomers_();
       if (!h.customer_id && custs.length === 1) h.customer_id = custs[0].customer_id;   // single customer: automatic
       if (!custs.some(function (c) { return c.customer_id === h.customer_id; })) errors.push('Choose a Customer.');
@@ -1267,7 +1268,7 @@ export function createEngine(ENV) {
     var gaps = read_('gaps').filter(keep);
   
     var unitList = read_('units').filter(function (u) {
-      return (!f.unit || u.unit_no === f.unit) && (u.active === true || logs.some(function (r) { return r.unit_no === u.unit_no; }));
+      return isFleet_(u) && (!f.unit || u.unit_no === f.unit) && (u.active === true || logs.some(function (r) { return r.unit_no === u.unit_no; }));
     }).map(function (u) { return u.unit_no; });
   
     var blank = function (u) { return { unit_no: u, days: dates.length, calendar: 24 * dates.length, working: 0, smr_working: 0,
@@ -2742,25 +2743,7 @@ export function createEngine(ENV) {
       { k: 'notes', label: 'Notes' } ] }
   };
   
-  function getMasterMeta(token) {
-    var me = session_(token);
-    require_(me, 'masters.manage');
-    var refs = {
-      rate_key: uniq_(read_('rates').map(function (r) { return r.rate_key; })),
-      account: read_('accounts').map(function (a) { return a.account_code + ''; }),
-      class: uniq_(read_('units').map(function (u) { return u.equipment_class; })),
-      customer: read_('customers').map(function (c) { return c.customer_id; }),
-      unit: read_('units').filter(function (u) { return u.active === true; }).map(function (u) { return u.unit_no; })
-    };
-    return { masters: MASTERS, refs: refs };
-  }
   
-  function listMaster(token, table) {
-    var me = session_(token);
-    require_(me, 'masters.manage');
-    if (!MASTERS[table]) throw new Error('Unknown list: ' + table);
-    return read_(table).map(function (r) { delete r._row; return r; });
-  }
   
   function saveMaster(token, table, d, isNew) {
     var me = session_(token);
@@ -2832,6 +2815,7 @@ export function createEngine(ENV) {
         var from = isNew ? rec._effective_from : String(existing.effective_from);
         if (rec._effective_to && rec._effective_to < from) errors.push('Effective to must be on or after Effective from.');
       }
+      masterRules_(table, rec, rows, isNew, existing, errors);
       if (errors.length) return { ok: false, errors: errors };
   
       Object.keys(rec).forEach(function (k) { if (k.charAt(0) === '_') delete rec[k]; });
@@ -3505,7 +3489,206 @@ export function createEngine(ENV) {
     var sub = read_('expenses').filter(function (e) { return e.void !== true && e.status === 'Submitted'; });
     out.pending = { expenses: sub.length, expenses_amount: round2_(sub.reduce(function (s, e) { return s + (Number(e.amount) || 0); }, 0)),
                     logs: unver, gaps: read_('gaps').filter(function (g) { return g.void !== true && g.status === 'Pending'; }).length };
+    // permits, licenses & insurance: expired, or expiring within 30 days (Master lists)
+    var soon = addDays_(t, 30), pr = read_('permits').filter(function (p) { var x = String(p.expiry_date || '').slice(0, 10); return p.active === true && x && x <= soon; });
+    out.pending.permits = { expired: pr.filter(function (p) { return String(p.expiry_date).slice(0, 10) < t; }).length, soon: pr.filter(function (p) { return String(p.expiry_date).slice(0, 10) >= t; }).length };
     return out;
+  }
+
+  /* ================= MASTER LISTS (Supabase edition, rebuilt 16 Dec 2026) =================
+     Owner only (masters.manage). Existing lists keep their keys and data, so every past record stays linked:
+     units = Equipment / asset list, operators = Employees (201 file), cash_accounts = Bank & cash accounts. */
+  (function () {
+    var EXT = { units: ['asset_type', 'serial_no', 'plate_no', 'location', 'asset_status'],
+      operators: ['department', 'employment_status', 'date_hired', 'date_separated', 'birthdate', 'address', 'mobile',
+        'emergency_contact', 'emergency_no', 'sss_no', 'philhealth_no', 'pagibig_no', 'tin', 'pay_type', 'rate', 'allowance'],
+      cash_accounts: ['bank_name', 'account_ref', 'notes'] };
+    Object.keys(EXT).forEach(function (t) { EXT[t].forEach(function (c) { if (SCHEMA[t].indexOf(c) < 0) SCHEMA[t].push(c); }); });
+    var NEW = { board_members: 1, projects: 1, revenue_categories: 1, shifts: 1, holidays: 1, positions: 1, suppliers: 1, permits: 1 };
+    Object.keys(NEW).forEach(function (t) { if (!SCHEMA[t]) SCHEMA[t] = Object.keys(TYPES[t] || {}); });
+  })();
+
+  var FLEET_TYPES_ = ['', 'Heavy equipment'];
+  /** heavy equipment only: shift logs, availability and unlogged-time use this; other assets (vehicles, office…) do not */
+  function isFleet_(u) { return FLEET_TYPES_.indexOf(String(u.asset_type || '')) >= 0; }
+  /** shift names from the Working shifts list (falls back to the built-in names if the list is empty) */
+  function shiftNames_(activeOnly) {
+    var rows = read_('shifts').filter(function (s) { return !activeOnly || s.active === true; })
+      .sort(function (a, b) { return (Number(a.sort_order) || 99) - (Number(b.sort_order) || 99) || String(a.shift).localeCompare(String(b.shift)); });
+    return rows.length ? rows.map(function (s) { return s.shift; }) : SHIFTS;
+  }
+
+  var ACTIVE_ = { k: 'active', label: 'Active', type: 'bool', dflt: true }, NOTES_ = { k: 'notes', label: 'Notes' };
+  var OLD_MASTERS_ = MASTERS;
+  MASTERS = {
+    board_members: { group: 'Master lists', label: '1. Board members & shares', key: 'member_id', autoId: 'BM', fields: [
+      { k: 'member_id', label: 'Member ID', auto: true },
+      { k: 'name', label: 'Name', req: true },
+      { k: 'position', label: 'Position', req: true, options: ['Chairman', 'President', 'Vice President', 'Treasurer', 'Corporate Secretary', 'Director', 'Stockholder'] },
+      { k: 'shares', label: 'Shares held', type: 'int', req: true },
+      { k: 'share_pct', label: '% of shares (active members)', auto: true },
+      { k: 'par_value', label: 'Par value per share (PHP)', type: 'num' },
+      { k: 'amount_paid', label: 'Amount paid-in (PHP)', type: 'num' },
+      { k: 'date_acquired', label: 'Date shares acquired', type: 'date' },
+      { k: 'tin', label: 'TIN' }, { k: 'address', label: 'Address' }, { k: 'contact_no', label: 'Contact no.' }, ACTIVE_, NOTES_ ] },
+
+    units: { group: 'Master lists', label: '2. Equipment / asset list', key: 'unit_no', fields: [
+      { k: 'unit_no', label: 'Unit / asset no.', req: true },
+      { k: 'description', label: 'Description', req: true },
+      { k: 'asset_type', label: 'Asset type (only Heavy equipment appears in shift logs and availability)', req: true, dflt: 'Heavy equipment',
+        options: ['Heavy equipment', 'Vehicle', 'Tool / small equipment', 'Office equipment', 'Building / improvement', 'Other'] },
+      { k: 'equipment_class', label: 'Equipment class (same type, make & model; required for heavy equipment)' },
+      { k: 'make_model', label: 'Make / model' },
+      { k: 'asset_status', label: 'Status', options: ['Operating', 'Under repair', 'Idle', 'Disposed'] },
+      { k: 'serial_no', label: 'Serial / engine no.' }, { k: 'plate_no', label: 'Plate / registration no.' }, { k: 'location', label: 'Location' },
+      { k: 'year', label: 'Year', type: 'int' },
+      { k: 'acquired_date', label: 'Acquired date', type: 'date' },
+      { k: 'acquisition_cost', label: 'Acquisition cost (PHP)', type: 'num' },
+      { k: 'useful_life_years', label: 'Useful life (years)', type: 'num' }, ACTIVE_, NOTES_ ] },
+
+    operators: { group: 'Master lists', label: '3. Employees (201 file)', key: 'operator_id', autoId: 'OP', fields: [
+      { k: 'operator_id', label: 'Employee ID', auto: true },
+      { k: 'name', label: 'Full name', req: true },
+      { k: 'position', label: 'Position (from Positions & pay rates)', req: true, ref: 'position' },
+      { k: 'department', label: 'Department', ref: 'department' },
+      { k: 'employment_status', label: 'Employment status', req: true, options: ['Probationary', 'Regular', 'Contractual', 'Project-based', 'Resigned', 'Terminated', 'Retired'] },
+      { k: 'date_hired', label: 'Date hired', type: 'date' },
+      { k: 'date_separated', label: 'Date separated (resigned / terminated / retired)', type: 'date' },
+      { k: 'pay_type', label: 'Pay type', options: ['Daily', 'Monthly'] },
+      { k: 'rate', label: 'Rate (PHP per day or per month)', type: 'num' },
+      { k: 'allowance', label: 'Allowance (PHP)', type: 'num' },
+      { k: 'sss_no', label: 'SSS no.' }, { k: 'philhealth_no', label: 'PhilHealth no.' }, { k: 'pagibig_no', label: 'Pag-IBIG MID no.' }, { k: 'tin', label: 'TIN' },
+      { k: 'birthdate', label: 'Birthdate', type: 'date' },
+      { k: 'address', label: 'Address' }, { k: 'mobile', label: 'Mobile no.' },
+      { k: 'emergency_contact', label: 'Emergency contact person' }, { k: 'emergency_no', label: 'Emergency contact no.' },
+      { k: 'incentive_share', label: 'Admin incentive share (0.4 = 40%; blank if none)', type: 'num' }, ACTIVE_, NOTES_ ] },
+
+    projects: { group: 'Master lists', label: '4. Projects', key: 'project_id', autoId: 'PRJ', fields: [
+      { k: 'project_id', label: 'Project ID', auto: true },
+      { k: 'name', label: 'Project name', req: true },
+      { k: 'customer_id', label: 'Customer', ref: 'customer' },
+      { k: 'project_status', label: 'Status', req: true, dflt: 'Active', options: ['Planned', 'Active', 'On hold', 'Completed', 'Cancelled'] },
+      { k: 'location', label: 'Location / site' },
+      { k: 'start_date', label: 'Start date', type: 'date' }, { k: 'end_date', label: 'End date', type: 'date' },
+      { k: 'contract_amount', label: 'Contract amount (PHP)', type: 'num' }, ACTIVE_, NOTES_ ] },
+
+    expense_categories: { group: 'Master lists', label: '5. Expense categories', key: 'category', fields: [
+      { k: 'category', label: 'Category', req: true },
+      { k: 'account_code', label: 'Expense account (chart of accounts)', req: true, ref: 'account' },
+      { k: 'category_type', label: 'Type', req: true, options: ['Direct', 'Operating', 'Distribution', 'Financing', 'Advance'] },
+      { k: 'needs_unit', label: 'Unit required on each entry', type: 'bool' }, ACTIVE_, NOTES_ ] },
+
+    revenue_categories: { group: 'Master lists', label: '6. Revenue categories', key: 'category', fields: [
+      { k: 'category', label: 'Revenue category', req: true },
+      { k: 'account_code', label: 'Revenue account (4xxx)', req: true, ref: 'revenue_account' },
+      { k: 'description', label: 'Description' }, ACTIVE_, NOTES_ ] },
+
+    shifts: { group: 'Master lists', label: '7. Working shifts', key: 'shift', fields: [
+      { k: 'shift', label: 'Shift name', req: true },
+      { k: 'start_time', label: 'Starts (HH:MM, 24-hour)' }, { k: 'end_time', label: 'Ends (HH:MM, 24-hour)' },
+      { k: 'sort_order', label: 'Order in dropdowns', type: 'int' }, ACTIVE_, NOTES_ ] },
+
+    holidays: { group: 'Master lists', label: '8. Holidays', key: 'holiday_id', autoId: 'HOL', fields: [
+      { k: 'holiday_id', label: 'Holiday ID', auto: true },
+      { k: 'date', label: 'Date', type: 'date', req: true },
+      { k: 'name', label: 'Holiday', req: true },
+      { k: 'holiday_type', label: 'Type', req: true, options: ['Regular holiday', 'Special non-working day', 'Special working day', 'Company holiday'] }, ACTIVE_, NOTES_ ] },
+
+    suppliers: { group: 'Added lists', label: 'Suppliers / vendors', key: 'supplier_id', autoId: 'SUP', fields: [
+      { k: 'supplier_id', label: 'Supplier ID', auto: true },
+      { k: 'name', label: 'Name', req: true }, { k: 'tin', label: 'TIN' },
+      { k: 'vat_registered', label: 'VAT-registered', type: 'bool' },
+      { k: 'contact_person', label: 'Contact person' }, { k: 'contact_no', label: 'Contact no.' }, { k: 'address', label: 'Address' },
+      { k: 'payment_terms_days', label: 'Payment terms (days)', type: 'int' }, ACTIVE_, NOTES_ ] },
+
+    permits: { group: 'Added lists', label: 'Permits, licenses & insurance', key: 'permit_id', autoId: 'PL', fields: [
+      { k: 'permit_id', label: 'ID', auto: true },
+      { k: 'name', label: 'Permit / license / policy', req: true },
+      { k: 'kind', label: 'Kind', req: true, options: ['Business permit', 'BIR registration', 'SEC filing', 'Equipment registration', 'Insurance', 'Operator / driver license', 'Environmental / other permit', 'Other'] },
+      { k: 'expiry_date', label: 'Expiry date (reminder 30 days before)', type: 'date' },
+      { k: 'holder', label: 'Holder (company, unit or person)' },
+      { k: 'unit_no', label: 'Unit (if for equipment)', ref: 'unit' },
+      { k: 'ref_no', label: 'Permit / policy no.' }, { k: 'issued_by', label: 'Issued by / insurer' },
+      { k: 'issue_date', label: 'Issue date', type: 'date' },
+      { k: 'renewal_cost', label: 'Renewal cost (PHP)', type: 'num' }, ACTIVE_, NOTES_ ] },
+
+    positions: { group: 'Added lists', label: 'Positions & pay rates', key: 'position', fields: [
+      { k: 'position', label: 'Position / job title', req: true },
+      { k: 'department', label: 'Department', ref: 'department' },
+      { k: 'pay_type', label: 'Pay type', options: ['Daily', 'Monthly'] },
+      { k: 'standard_rate', label: 'Standard rate (PHP per day or per month)', type: 'num' }, ACTIVE_, NOTES_ ] },
+
+    cash_accounts: { group: 'Added lists', label: 'Bank & cash accounts', key: 'account', fields: [
+      { k: 'account', label: 'Account name', req: true },
+      { k: 'type', label: 'Type', req: true, options: ['Cash', 'Bank', 'E-Wallet', 'Advance'] },
+      { k: 'bank_name', label: 'Bank / provider' },
+      { k: 'account_ref', label: 'Account no. (last 4 digits only)' }, ACTIVE_, NOTES_ ] },
+
+    customers: Object.assign({}, OLD_MASTERS_.customers, { group: 'Billing & maintenance setup' }),
+    activity_types: Object.assign({}, OLD_MASTERS_.activity_types, { group: 'Billing & maintenance setup' }),
+    rates: Object.assign({}, OLD_MASTERS_.rates, { group: 'Billing & maintenance setup' }),
+    pm_plans: Object.assign({}, OLD_MASTERS_.pm_plans, { group: 'Billing & maintenance setup' }),
+    departments: { group: 'Billing & maintenance setup', label: 'Departments', key: 'department', fields: [
+      { k: 'department', label: 'Department', req: true }, ACTIVE_ ] }
+  };
+
+  function getMasterMeta(token) {
+    var me = session_(token);
+    require_(me, 'masters.manage');
+    var refs = {
+      rate_key: uniq_(read_('rates').map(function (r) { return r.rate_key; })),
+      account: read_('accounts').map(function (a) { return a.account_code + ''; }),
+      revenue_account: read_('accounts').map(function (a) { return a.account_code + ''; }).filter(function (c) { return c.charAt(0) === '4'; }),
+      class: uniq_(read_('units').map(function (u) { return u.equipment_class; })),
+      customer: read_('customers').map(function (c) { return c.customer_id; }),
+      unit: read_('units').filter(function (u) { return u.active === true; }).map(function (u) { return u.unit_no; }),
+      position: read_('positions').filter(function (p) { return p.active === true; }).map(function (p) { return p.position; }),
+      department: read_('departments').filter(function (d) { return d.active === true; }).map(function (d) { return d.department; })
+    };
+    return { masters: MASTERS, refs: refs };
+  }
+
+  function listMaster(token, table) {
+    var me = session_(token);
+    require_(me, 'masters.manage');
+    if (!MASTERS[table]) throw new Error('Unknown list: ' + table);
+    var rows = read_(table).map(function (r) { delete r._row; return r; });
+    if (table === 'board_members') {
+      var tot = rows.filter(function (r) { return r.active === true; }).reduce(function (s, r) { return s + (Number(r.shares) || 0); }, 0);
+      rows.forEach(function (r) { r.share_pct = r.active === true && tot ? (Math.round((Number(r.shares) || 0) / tot * 10000) / 100) + '%' : '—'; });
+    }
+    return rows;
+  }
+
+  /** extra checks for the lists added in the rebuild (called by saveMaster before it writes) */
+  function masterRules_(table, rec, rows, isNew, existing, errors) {
+    var digits = function (v) { return String(v || '').replace(/\D/g, ''); };
+    var idCheck = function (k, label, ok) { if (rec[k] && ok.indexOf(digits(rec[k]).length) < 0) errors.push(label + ' should have ' + ok.join(' or ') + ' digits.'); };
+    var ended = ['Resigned', 'Terminated', 'Retired'];
+    if (table === 'units') {
+      if (isFleet_(rec) && !rec.equipment_class) errors.push('Heavy equipment needs an Equipment class (rates are set per class).');
+      if (rec.asset_status === 'Disposed' && rec.active === true) errors.push('A disposed asset must be set to Active = No.');
+    }
+    if (table === 'operators') {
+      if (ended.indexOf(rec.employment_status) >= 0) {
+        if (!rec._date_separated) errors.push('Enter the date separated for a ' + rec.employment_status.toLowerCase() + ' employee.');
+        if (rec.active === true) errors.push('A ' + rec.employment_status.toLowerCase() + ' employee must be set to Active = No.');
+      } else if (rec._date_separated) errors.push('Date separated is only for resigned, terminated or retired employees.');
+      if (rec._date_hired && rec._date_separated && rec._date_separated < rec._date_hired) errors.push('Date separated cannot be before date hired.');
+      if (rec._birthdate && rec._birthdate > today_()) errors.push('Birthdate cannot be in the future.');
+      idCheck('sss_no', 'SSS no.', [10]); idCheck('philhealth_no', 'PhilHealth no.', [12]); idCheck('pagibig_no', 'Pag-IBIG MID no.', [12]); idCheck('tin', 'TIN', [9, 12, 14]);
+    }
+    if (table === 'board_members' && !(rec.shares > 0)) errors.push('Shares held must be above 0.');
+    if (table === 'board_members') idCheck('tin', 'TIN', [9, 12, 14]);
+    if (table === 'suppliers') idCheck('tin', 'TIN', [9, 12, 14]);
+    if (table === 'projects' && rec._start_date && rec._end_date && rec._end_date < rec._start_date) errors.push('End date cannot be before start date.');
+    if (table === 'permits' && rec._issue_date && rec._expiry_date && rec._expiry_date < rec._issue_date) errors.push('Expiry date cannot be before issue date.');
+    if (table === 'shifts') ['start_time', 'end_time'].forEach(function (k) {
+      if (rec[k] && !/^([01]\d|2[0-3]):[0-5]\d$/.test(rec[k])) errors.push((k === 'start_time' ? 'Starts' : 'Ends') + ': use HH:MM, 24-hour (e.g. 06:00, 18:00).');
+    });
+    if (table === 'holidays' && rec._date && rows.some(function (r) { return String(r.date).slice(0, 10) === rec._date && r.active === true && (isNew || r.holiday_id !== existing.holiday_id); }))
+      errors.push('There is already a holiday on ' + rec._date + '.');
+    if (table === 'cash_accounts' && rec.account_ref && !/^\d{4}$/.test(rec.account_ref)) errors.push('Account no.: enter the last 4 digits only.');
   }
 
   const API = { approveExpense: approveExpense, approveGaps: approveGaps, approveLiquidation: approveLiquidation, arAging: arAging, attendanceSummary: attendanceSummary, availabilityReport: availabilityReport, dashboard: dashboard, finalizeIncentives: finalizeIncentives, financialStatements: financialStatements, getAttendance: getAttendance, getBootData: getBootData, getInvoice: getInvoice, getLoan: getLoan, getMasterMeta: getMasterMeta, getProduction: getProduction, incentivesReport: incentivesReport, issueInvoice: issueInvoice, listAdvances: listAdvances, listDowntime: listDowntime, listExpenses: listExpenses, listGaps: listGaps, listInvoices: listInvoices, listLoans: listLoans, listMaster: listMaster, listProduction: listProduction, listWorkOrders: listWorkOrders, maintenanceSummary: maintenanceSummary, periodDashboard: periodDashboard, periodTransactions: periodTransactions, pmStatus: pmStatus, prepareInvoice: prepareInvoice, previewLoanPayment: previewLoanPayment, rebuildGaps: rebuildGaps, reopenGaps: reopenGaps, returnExpense: returnExpense, saveAttendance: saveAttendance, saveCollection: saveCollection, saveExpense: saveExpense, saveInvoiceDraft: saveInvoiceDraft, saveLiquidation: saveLiquidation, saveLoan: saveLoan, saveLoanPayment: saveLoanPayment, saveMaster: saveMaster, saveProduction: saveProduction, saveWorkOrder: saveWorkOrder, verifyProduction: verifyProduction, voidCollection: voidCollection, voidExpense: voidExpense, voidIncentives: voidIncentives, voidInvoice: voidInvoice, voidLiquidation: voidLiquidation, voidLoanPayment: voidLoanPayment, voidProduction: voidProduction, voidWorkOrder: voidWorkOrder, lock2026: lock2026Api, dailyGapJob: dailyGapJobApi, importRows: importRowsApi, postImport2026: postImport2026Api };
