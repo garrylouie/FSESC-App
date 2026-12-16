@@ -7,9 +7,6 @@ import TYPES from './types.js';
 const LOCK_KEY = 7734001;
 const ROLES = ['Owner', 'Board', 'Clerk', 'Mechanic', 'Operator'];
 const LOAD_TABLES = Object.keys(TYPES).filter(t => t !== 'audit_log');
-const LOAD_SQL = 'select json_build_object(' +
-  LOAD_TABLES.map(t => `'${t}', (select coalesce(json_agg(x order by x._rid), '[]'::json) from public."${t}" x)`).join(', ') +
-  `, '__seq', (select coalesce(json_object_agg(prefix, n), '{}'::json) from public.app_seq)) as d`;
 
 function plainTs(s) {
   const m = /^(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?/.exec(String(s));
@@ -30,13 +27,22 @@ function toPlainRow(t, r) {
   return o;
 }
 
+/* Tables stay cached in this server instance between calls. app_tblver (bumped by triggers on every change,
+   including edits made in the Supabase dashboard) says which tables changed; only those are reloaded. */
+const CACHE = { tables: {}, ver: {} };
 async function loadAll(tx) {
-  const [{ d }] = await tx.unsafe(LOAD_SQL);
-  const tables = {};
-  for (const t of LOAD_TABLES) tables[t] = (d[t] || []).map(r => toPlainRow(t, r));
+  const [{ v, s }] = await tx.unsafe(`select (select coalesce(json_object_agg(tbl, ver), '{}'::json) from public.app_tblver) as v,
+                                             (select coalesce(json_object_agg(prefix, n), '{}'::json) from public.app_seq) as s`);
+  const need = LOAD_TABLES.filter(t => !(t in CACHE.tables) || String(CACHE.ver[t]) !== String(v[t] ?? 'none'));
+  if (need.length) {
+    const q = 'select json_build_object(' + need.map(t => `'${t}', (select coalesce(json_agg(x order by x._rid), '[]'::json) from public."${t}" x)`).join(', ') + ') as d';
+    const [{ d }] = await tx.unsafe(q);
+    for (const t of need) { CACHE.tables[t] = (d[t] || []).map(r => toPlainRow(t, r)); CACHE.ver[t] = v[t] ?? 'none'; }
+  }
   const seq = {};
-  for (const k of Object.keys(d.__seq || {})) seq[k] = Number(d.__seq[k]);
-  return { tables, seq };
+  for (const k of Object.keys(s || {})) seq[k] = Number(s[k]);
+  // the engine changes rows in place, so each call works on its own copy
+  return { tables: structuredClone(CACHE.tables), seq, reloaded: need.length };
 }
 
 async function flush(tx, eng) {
@@ -227,41 +233,66 @@ async function setupOwner(tx, ctx, d) {
  *         fixedNow? (tests), cronSecret? }
  * returns { status, body }
  */
+const WRITE_RE = /^(save|void|approve|verify|issue|prepare|rebuild|finalize|import|post|lock|daily|return|delete|reconcile|complete|reset|setup|login|password|liquidate|close|reopen|unlock|cancel|reject|record|apply|set|add|remove|update|mark|generate)/i;
+const READ_NATIVE = ['listUsers', 'listVoided'];
+class NeedsExclusive extends Error {}
+
+async function run(ctx, fn, args, exclusive) {
+  return ctx.sql.begin(async tx => {
+    // Saves take the lock alone; reads share it, so several screens can load at the same time.
+    await tx.unsafe(exclusive ? `select pg_advisory_xact_lock(${LOCK_KEY})` : `select pg_advisory_xact_lock_shared(${LOCK_KEY})`);
+    if (fn === 'ping') { const r = await loadAll(tx); return { ok: true, reloaded: r.reloaded }; }
+    if (fn === 'setupStatus') {
+      const [{ n }] = await tx.unsafe('select count(*)::int as n from public.users');
+      return { needsSetup: n === 0 };
+    }
+    if (fn === 'setupOwner') { if (!exclusive) throw new NeedsExclusive(); return setupOwner(tx, ctx, args[0] || {}); }
+
+    let me = null;
+    if (fn === 'dailyGapJob') {
+      const s = await tx.unsafe("select value from public.app_private where key = 'cron_secret'");
+      if (!s.length || !ctx.cronSecret || ctx.cronSecret !== s[0].value) throw new Error('Not allowed.');
+    } else {
+      if (!ctx.authUid) throw new Error('SESSION_EXPIRED');
+      const u = await tx.unsafe('select * from public.users where auth_uid = $1::text::uuid', [ctx.authUid]);
+      if (!u.length) throw new Error('This login is not linked to an FSESC user. Ask the Owner.');
+      if (u[0].active !== true) throw new Error('This user is inactive. Ask the Owner.');
+      me = u[0];
+    }
+    if (fn === 'listVoided' || fn === 'deleteVoided') {
+      if (fn === 'deleteVoided' && !exclusive) throw new NeedsExclusive();
+      return deleteNative(tx, me, fn, args || []);
+    }
+    if (NATIVE.includes(fn)) {
+      if (!exclusive && !READ_NATIVE.includes(fn)) throw new NeedsExclusive();
+      return nativeCall(tx, ctx, me, fn, args || []);
+    }
+
+    const { tables, seq } = await loadAll(tx);
+    const eng = createEngine({ tables, seq, types: TYPES, fixedNow: ctx.fixedNow,
+      me: me && { user_id: me.user_id, username: me.username, full_name: me.full_name, role: me.role, operator_id: me.operator_id || '' } });
+    let out = eng.call(fn, args || []);
+    if (!exclusive && (eng.ops.length || Object.keys(eng.seqDirty).length)) throw new NeedsExclusive();  // a read that writes: redo alone
+    if (fn === 'getBootData' && out && out.user) {
+      out.user.must_change_pin = me.must_change_pin === true;
+      out.user.email = me.email || '';
+    }
+    await flush(tx, eng);
+    return out === undefined ? null : out;
+  });
+}
+
+/**
+ * ctx = { sql, authUid (verified Supabase user id or null), admin: { createUser(email, pw) -> uid, updateUser(uid, attrs) },
+ *         fixedNow? (tests), cronSecret? }
+ * returns { status, body }
+ */
 export async function handle(ctx, fn, args) {
   try {
-    const result = await ctx.sql.begin(async tx => {
-      await tx.unsafe(`select pg_advisory_xact_lock(${LOCK_KEY})`);
-      if (fn === 'setupStatus') {
-        const [{ n }] = await tx.unsafe('select count(*)::int as n from public.users');
-        return { needsSetup: n === 0 };
-      }
-      if (fn === 'setupOwner') return setupOwner(tx, ctx, args[0] || {});
-
-      let me = null;
-      if (fn === 'dailyGapJob') {
-        const s = await tx.unsafe("select value from public.app_private where key = 'cron_secret'");
-        if (!s.length || !ctx.cronSecret || ctx.cronSecret !== s[0].value) throw new Error('Not allowed.');
-      } else {
-        if (!ctx.authUid) throw new Error('SESSION_EXPIRED');
-        const u = await tx.unsafe('select * from public.users where auth_uid = $1::text::uuid', [ctx.authUid]);
-        if (!u.length) throw new Error('This login is not linked to an FSESC user. Ask the Owner.');
-        if (u[0].active !== true) throw new Error('This user is inactive. Ask the Owner.');
-        me = u[0];
-      }
-      if (fn === 'listVoided' || fn === 'deleteVoided') return deleteNative(tx, me, fn, args || []);
-      if (NATIVE.includes(fn)) return nativeCall(tx, ctx, me, fn, args || []);
-
-      const { tables, seq } = await loadAll(tx);
-      const eng = createEngine({ tables, seq, types: TYPES, fixedNow: ctx.fixedNow,
-        me: me && { user_id: me.user_id, username: me.username, full_name: me.full_name, role: me.role, operator_id: me.operator_id || '' } });
-      let out = eng.call(fn, args || []);
-      if (fn === 'getBootData' && out && out.user) {
-        out.user.must_change_pin = me.must_change_pin === true;
-        out.user.email = me.email || '';
-      }
-      await flush(tx, eng);
-      return out === undefined ? null : out;
-    });
+    let result;
+    const exclusive = WRITE_RE.test(fn);
+    try { result = await run(ctx, fn, args, exclusive); }
+    catch (e) { if (e instanceof NeedsExclusive) result = await run(ctx, fn, args, true); else throw e; }
     return { status: 200, body: { ok: true, result } };
   } catch (e) {
     return { status: 200, body: { ok: false, error: (e && e.message) || String(e) } };

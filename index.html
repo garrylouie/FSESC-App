@@ -189,7 +189,7 @@
   .tx-in { color:var(--ok); font-weight:600; } .tx-out { color:var(--bad); font-weight:600; }
   .stat .num { white-space:nowrap; }
 </style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="lib/supabase.js"></script>
 <script>
   /* FSESC on Supabase. The publishable key only allows sign-in; every table is closed to browsers (RLS),
      all data goes through the fsesc-api function, which checks the user's role on every call. */
@@ -860,6 +860,25 @@ function apiFetch(fn, args){
     return j.result;
   });
 }
+/* Show the last copy of startup data and the dashboard at once (kept on this device per user),
+   then refresh from the server and redraw if anything changed. Cleared on logout. */
+var SWR = { getBootData: 1, dashboard: 1 };
+function swrKey(fn, a, uid){ return 'fsesc-c:' + uid + ':' + fn + ':' + JSON.stringify(a.slice(1)); }
+function swrClear(){ try { Object.keys(localStorage).forEach(function(k){ if (k.indexOf('fsesc-c:') === 0) localStorage.removeItem(k); }); } catch(e){} }
+function swrCall(fn, a, ok, err){
+  sb.auth.getSession().then(function(r){
+    var s = r && r.data && r.data.session, uid = s && ((s.user && s.user.id) || String(s.access_token || '').slice(-24)), key = uid ? swrKey(fn, a, uid) : null, cached = null;
+    if (key) { try { cached = localStorage.getItem(key); } catch(e){} }
+    if (cached) { try { if (ok) ok(JSON.parse(cached)); } catch(e){ cached = null; } }
+    apiFetch(fn, a).then(function(res){
+      var j = JSON.stringify(res);
+      if (key) { try { localStorage.setItem(key, j); } catch(e){} }
+      if (j !== cached && ok) ok(res);
+    }, function(e){
+      if (!cached || /SESSION_EXPIRED/.test(e && e.message)) { if (err) err(e); else console.error(e); }
+    });
+  });
+}
 var google = { script: { get run(){
   var ok = null, err = null, t = {
     withSuccessHandler: function(f){ ok = f; return p; },
@@ -867,6 +886,7 @@ var google = { script: { get run(){
   var p = new Proxy(t, { get: function(o, name){
     if (name in o) return o[name];
     return function(){ var a = [].slice.call(arguments);
+      if (SWR[name]) return swrCall(name, a, ok, err);
       apiFetch(name, a).then(function(r){ if (ok) ok(r); }, function(e){ if (err) err(e); else console.error(e); }); };
   } });
   return p;
@@ -914,7 +934,7 @@ function call(fn, args, onOk, onErr){
     .withFailureHandler(function(e){
       busy(false);
       var m = (e && e.message) || String(e);
-      if (m.indexOf('SESSION_EXPIRED') > -1) { sb.auth.signOut(); store.del('fsesc_token'); S.token=null; show('scrLogin'); msg('lgMsg','warn','Your session ended. Please log in again.'); return; }
+      if (m.indexOf('SESSION_EXPIRED') > -1) { swrClear(); sb.auth.signOut(); store.del('fsesc_token'); S.token=null; show('scrLogin'); msg('lgMsg','warn','Your session ended. Please log in again.'); return; }
       onErr ? onErr(m) : alert(m);
     });
   r[fn].apply(r, args);
@@ -955,11 +975,11 @@ function doChangePin(){
       busy(false);
       if (u.error) return msg('pnMsg','err',esc(u.error.message));
       ['pnOld','pnNew','pnNew2'].forEach(function(i){ $(i).value=''; });
-      call('passwordChanged', [], function(){ boot(); }, function(m){ msg('pnMsg','err',esc(m)); });
+      call('passwordChanged', [], function(){ swrClear(); boot(); }, function(m){ msg('pnMsg','err',esc(m)); });
     });
   });
 }
-function doLogout(){ sb.auth.signOut(); store.del('fsesc_token'); S.token=null; S.boot=null; $('whoami').innerHTML=''; show('scrLogin'); }
+function doLogout(){ swrClear(); sb.auth.signOut(); store.del('fsesc_token'); S.token=null; S.boot=null; $('whoami').innerHTML=''; show('scrLogin'); }
 function setLogo(){ var i = document.querySelector('.logo img'); if (i && $('authLogoImg')) $('authLogoImg').src = i.src; }
 function setWho(){ $('whoami').innerHTML = S.user ? '<b>'+esc(S.user.full_name)+'</b>'+esc(S.user.role) : ''; }
 
@@ -981,12 +1001,15 @@ function dashGet(cb){
   call('dashboard', [S.token], cb);
 }
 function boot(stay){
+  var bootSeen = false;
   if (!stay) prefetchDash();
   call('getBootData', [S.token], function(b){
     S.boot = b; S.user = b.user; setWho();
+    var first = !bootSeen;   // cached copy first, fresh copy second: only the first that reaches the home screen moves it
     if (b.user.must_change_pin) { show('scrPin'); return; }
+    bootSeen = true;
     $('dataTools').classList.toggle('hidden', b.user.role !== 'Owner');
-    if (b.user.role === 'Owner') initVoided();
+    if (b.user.role === 'Owner' && first) initVoided();
     $('testBanner').classList.toggle('hidden', !b.test_mode);
     fillSelect('ef_department', b.departments);
     fillSelect('ef_category', b.categories.filter(function(c){ return c.type !== 'Financing'; }).map(function(c){return c.name;}));
@@ -1004,7 +1027,7 @@ function boot(stay){
     $('plOp').innerHTML = '<option value="">All operators</option>' + b.operators.map(function(o){ return '<option value="'+esc(o.id)+'">'+esc(o.name)+'</option>'; }).join('');
     $('plOp').classList.toggle('hidden', !has('prod.view'));
     $('btnVerifyAll').classList.toggle('hidden', !has('prod.verify'));
-    renderTiles(); if (!stay) show('scrHome');
+    renderTiles(); if (!stay && first) show('scrHome');
   });
 }
 function fillSelect(id, items){ $(id).innerHTML = '<option value="">— choose —</option>' + items.map(function(i){ return '<option>'+esc(i)+'</option>'; }).join(''); }
@@ -2223,7 +2246,7 @@ function resetPin(id, uname){
 /* ---------- Owner data tools ---------- */
 function loadXlsx(cb){
   if (window.XLSX) return cb();
-  var sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+  var sc = document.createElement('script'); sc.src = 'lib/xlsx.full.min.js';
   sc.onload = cb; sc.onerror = function(){ msg('impMsg','err','Could not load the Excel reader. Check the internet connection.'); };
   document.head.appendChild(sc);
 }
@@ -2293,5 +2316,6 @@ sb.auth.getSession().then(function(r){
   call('setupStatus', [], function(st){ show(st && st.needsSetup ? 'scrSetup' : 'scrLogin'); }, function(){ show('scrLogin'); });
 });
 </script>
+<script>if ('serviceWorker' in navigator) window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });</script>
 </body>
 </html>

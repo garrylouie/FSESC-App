@@ -16,16 +16,28 @@ function cors(origin: string | null): Record<string, string> {
     'Access-Control-Allow-Origin': origin && ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0],
     'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Max-Age': '86400',
     'Vary': 'Origin',
   };
 }
 
+// Verified logins are remembered for 60 s in this instance (never past the token's own expiry),
+// so a burst of calls from one screen checks the login with Supabase Auth only once.
+const SEEN = new Map<string, { uid: string; until: number }>();
+function tokenExp(token: string): number {
+  try { return Number(JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).exp || 0) * 1000; } catch { return 0; }
+}
 async function authUid(token: string): Promise<string | null> {
   if (!token || token.split('.').length !== 3 || token === ANON_KEY) return null;
+  const now = Date.now(), hit = SEEN.get(token);
+  if (hit && hit.until > now) return hit.uid;
   const r = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: ANON_KEY, Authorization: `Bearer ${token}` } });
-  if (!r.ok) return null;
+  if (!r.ok) { SEEN.delete(token); return null; }
   const u = await r.json();
-  return u && u.id ? String(u.id) : null;
+  if (!u || !u.id) return null;
+  if (SEEN.size > 500) SEEN.clear();
+  SEEN.set(token, { uid: String(u.id), until: Math.min(now + 60_000, tokenExp(token) || now + 60_000) });
+  return String(u.id);
 }
 
 async function authAdmin(path: string, method: string, body: unknown) {
@@ -60,7 +72,7 @@ Deno.serve(async (req) => {
     return Response.json({ ok: false, error: 'Bad request.' }, { headers: cors(origin) });
   }
   const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
-  const uid = fn === 'dailyGapJob' || fn === 'setupStatus' || fn === 'setupOwner' ? null : await authUid(token);
+  const uid = fn === 'dailyGapJob' || fn === 'setupStatus' || fn === 'setupOwner' || fn === 'ping' ? null : await authUid(token);
   const r = await handle({ sql, admin, authUid: uid, cronSecret: req.headers.get('x-cron-secret') || '' }, fn, args);
   return Response.json(r.body, { status: r.status, headers: cors(origin) });
 });
