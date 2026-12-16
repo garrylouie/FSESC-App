@@ -1,0 +1,2286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --navy:#26323F; --navy2:#3A4A5C; --gold:#F2B33D; --bg:#F2F5F8; --card:#fff;
+          --text:#26323F; --muted:#7B8794; --line:#E5EAF0; --ok:#1F9D74; --warn:#C27C0E; --bad:#D64545;
+          --green:#3CC29A; --green2:#2FAE88; --greenbg:#E8F7F2; --side:#28333F; --side2:#46525F; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif; background:var(--bg);
+         color:var(--text); font-size:15px; }
+  header { background:var(--navy); color:#fff; padding:12px 16px; display:flex; align-items:center;
+           justify-content:space-between; position:sticky; top:0; z-index:5; border-bottom:3px solid var(--gold); }
+  header b { letter-spacing:.5px; }
+  header small { color:#cfd7ea; }
+  header button { background:transparent; color:#fff; border:1px solid #6d82b0; padding:6px 10px; border-radius:6px; }
+  main { max-width:980px; margin:0 auto; padding:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:14px; }
+  h2 { margin:0 0 12px; font-size:18px; color:var(--navy); }
+  .hidden { display:none !important; }
+  label { display:block; font-size:13px; color:var(--muted); margin:10px 0 4px; }
+  label .req { color:var(--bad); }
+  input, select, textarea { width:100%; padding:10px; border:1px solid var(--line); border-radius:8px;
+         font-size:16px; background:#fff; color:var(--text); }
+  input:focus, select:focus, textarea:focus { outline:2px solid var(--gold); border-color:var(--gold); }
+  input[readonly] { background:#eef1f6; }
+  .grid { display:grid; grid-template-columns:1fr; gap:0 14px; }
+  @media (min-width:700px) { .grid { grid-template-columns:1fr 1fr; } .grid .full { grid-column:1 / -1; } }
+  .btn { background:var(--navy); color:#fff; border:none; padding:12px 16px; border-radius:8px; font-size:15px;
+         cursor:pointer; }
+  .btn.gold { background:var(--gold); color:#1d2433; }
+  .btn.ghost { background:#fff; color:var(--navy); border:1px solid var(--navy); }
+  .btn.small { padding:6px 10px; font-size:13px; }
+  .btn:disabled { opacity:.5; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; }
+  .tile { background:#fff; border:1px solid var(--line); border-left:4px solid var(--gold); border-radius:10px;
+          padding:18px 14px; cursor:pointer; font-weight:600; color:var(--navy); }
+  .tile.off { opacity:.45; cursor:default; }
+  .tile small { display:block; font-weight:400; color:var(--muted); margin-top:4px; }
+  .msg { padding:10px 12px; border-radius:8px; margin:10px 0; font-size:14px; }
+  .msg.err { background:#fdecea; color:var(--bad); }
+  .msg.warn { background:#fff4e0; color:var(--warn); }
+  .msg.ok { background:#e6f4ec; color:var(--ok); }
+  .msg ul { margin:4px 0 0 18px; padding:0; }
+  .banner { background:#fff4e0; color:var(--warn); text-align:center; font-size:13px; padding:6px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { padding:8px 6px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+  th { color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; }
+  td.num, th.num { text-align:right; white-space:nowrap; }
+  .scroll { overflow-x:auto; }
+  .pill { display:inline-block; padding:2px 8px; border-radius:20px; font-size:12px; font-weight:600; }
+  .pill.Submitted { background:#e8eefb; color:var(--navy2); }
+  .pill.Approved { background:#e6f4ec; color:var(--ok); }
+  .pill.Returned { background:#fff4e0; color:var(--warn); }
+  .pill.Void { background:#fdecea; color:var(--bad); }
+  tr.void td { color:#999; text-decoration:line-through; }
+  .muted { color:var(--muted); font-size:13px; }
+  .total { font-weight:700; color:var(--navy); }
+  .line { border:1px solid var(--line); border-left:4px solid var(--navy2); border-radius:8px; padding:4px 12px 12px; margin:10px 0; background:#fbfcfe; }
+  .line.ro { border-left-color:#aab3c5; background:#f2f4f8; }
+  .line .head { display:flex; justify-content:space-between; align-items:center; margin-top:6px; font-weight:600; color:var(--navy); font-size:13px; }
+  .acts div { white-space:nowrap; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:10px; margin-bottom:14px; }
+  .kpi { background:#fff; border:1px solid var(--line); border-radius:10px; padding:12px; }
+  .kpi .l { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.3px; }
+  .kpi .v { font-size:20px; font-weight:700; color:var(--navy); margin-top:4px; }
+  .kpi .s { font-size:12px; color:var(--muted); margin-top:2px; }
+  .kpi.bad .v { color:var(--bad); } .kpi.warn .v { color:var(--warn); } .kpi.good .v { color:var(--ok); }
+  .bars { display:flex; align-items:flex-end; gap:6px; height:160px; padding:6px 0; border-bottom:1px solid var(--line); }
+  .bars .g { flex:1; display:flex; align-items:flex-end; gap:2px; height:100%; position:relative; }
+  .bars .b { flex:1; border-radius:3px 3px 0 0; min-height:1px; }
+  .bars .b.r { background:var(--navy); } .bars .b.e { background:var(--gold); }
+  .barlbl { display:flex; gap:6px; font-size:11px; color:var(--muted); } .barlbl div { flex:1; text-align:center; }
+  .hbar { display:flex; align-items:center; gap:8px; font-size:13px; margin:4px 0; }
+  .hbar .n { width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .hbar .t { flex:1; background:#eef1f6; border-radius:4px; height:14px; }
+  .hbar .f { background:var(--navy); height:14px; border-radius:4px; } .hbar .a { width:110px; text-align:right; }
+  table.fs td { padding:5px 6px; } table.fs tr.h td { font-weight:700; color:var(--navy); border-top:2px solid var(--navy); }
+  table.fs tr.t td { font-weight:700; } table.fs td.i { padding-left:22px; }
+  @media print { #side, .topbar, .noprint, #testBanner { display:none !important; } main { max-width:none; padding:0; } .card, .panel { border:none; box-shadow:none; } }
+  /* ===== DESIGN LAYER ===== */
+  body { font-family:"Inter",-apple-system,"Segoe UI",Roboto,Arial,sans-serif; font-size:14.5px; }
+  .shell { display:flex; min-height:100vh; }
+  #side { width:270px; flex:0 0 270px; background:var(--side); color:#fff; margin:14px 0 14px 14px; border-radius:20px;
+          padding:22px 16px; display:flex; flex-direction:column; position:sticky; top:14px; height:calc(100vh - 28px); overflow-y:auto; }
+  .logo { font-size:21px; font-weight:800; letter-spacing:1px; padding:0 4px 18px; display:flex; align-items:center; gap:12px; line-height:1.1; }
+  .logo img { width:58px; height:58px; border-radius:12px; background:#fff; padding:3px; flex:0 0 58px; }
+  .logo span { color:var(--green); font-size:15px; margin-top:-2px; }
+  .logo small { display:block; font-size:10.5px; font-weight:500; color:#9AA7B5; letter-spacing:.2px; margin-top:3px; line-height:1.3; }
+  .cta { width:100%; background:var(--green); color:#fff; border:none; border-radius:10px; padding:12px; font-size:15px; font-weight:600; cursor:pointer; margin-bottom:16px; }
+  .cta:hover { background:var(--green2); }
+  .ctaMenu { background:#fff; color:var(--text); border-radius:10px; padding:6px; margin:-8px 0 14px; box-shadow:0 8px 24px rgba(0,0,0,.25); }
+  .ctaMenu div { padding:9px 10px; border-radius:7px; cursor:pointer; font-size:14px; } .ctaMenu div:hover { background:var(--greenbg); }
+  .navg { font-size:11px; text-transform:uppercase; letter-spacing:.8px; color:#8996A3; margin:14px 12px 6px; }
+  .navi { display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:10px; color:#E6ECF2; cursor:pointer; font-size:15px; font-weight:500; margin:1px 0; }
+  .navi:hover { background:rgba(255,255,255,.06); }
+  .navi.active { background:var(--side2); color:#fff; }
+  .navi svg { width:19px; height:19px; flex:0 0 19px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; opacity:.9; }
+  .navi .bdg { margin-left:auto; background:var(--green); color:#fff; font-size:11px; border-radius:10px; padding:1px 7px; }
+  .navi.out { color:#F07E7E; margin-top:auto; }
+  .sideUser { font-size:12.5px; color:#9AA7B5; padding:12px 12px 4px; border-top:1px solid rgba(255,255,255,.08); margin-top:14px; }
+  .sideUser b { color:#fff; display:block; font-size:14px; }
+  .content { flex:1; min-width:0; display:flex; flex-direction:column; }
+  .topbar { display:flex; align-items:flex-end; gap:14px; padding:26px 30px 6px; }
+  .topbar .crumb { font-size:13px; color:var(--muted); } .topbar h1 { margin:4px 0 0; font-size:27px; color:var(--text); font-weight:700; }
+  .topbar .tr { margin-left:auto; font-size:13px; color:var(--muted); text-align:right; }
+  .hamb { display:none; background:#fff; border:1px solid var(--line); border-radius:10px; width:42px; height:42px; font-size:20px; cursor:pointer; }
+  main { max-width:1280px; width:100%; margin:0; padding:14px 30px 40px; }
+  .card { border:1px solid #EAEFF4; border-radius:14px; box-shadow:0 1px 2px rgba(20,40,60,.04); padding:20px; }
+  h2 { color:var(--text); font-weight:600; }
+  .btn { background:var(--green); border-radius:9px; font-weight:600; } .btn:hover { background:var(--green2); }
+  .btn.ghost { background:#fff; color:var(--text); border:1px solid #D7DEE6; } .btn.ghost:hover { background:#F5F8FA; }
+  .btn.gold { background:var(--gold); color:#26323F; }
+  input, select, textarea { border-radius:9px; border-color:#DCE3EA; }
+  input:focus, select:focus, textarea:focus { outline:2px solid rgba(60,194,154,.35); border-color:var(--green); }
+  th { font-size:11.5px; letter-spacing:.4px; color:#8995A2; background:#FAFBFC; }
+  tbody tr:hover td { background:#FAFCFD; }
+  .scroll { border:1px solid #EEF2F6; border-radius:10px; }
+  .pill.Submitted { background:#EAF1FB; color:#3567A8; } .pill.Approved { background:var(--greenbg); color:var(--ok); }
+  .tile { border-radius:14px; border:1px solid #EAEFF4; border-left:4px solid var(--green); padding:16px; color:var(--text); }
+  .tile .ic { width:52px; height:52px; border-radius:12px; background:var(--greenbg); display:flex; align-items:center; justify-content:center; flex:0 0 52px; }
+  .tile .ic svg { width:26px; height:26px; stroke:var(--green); fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .banner { background:#FFF6E5; color:#9A6100; border-bottom:1px solid #F5E2BD; }
+  body.auth #side, body.auth .topbar, body.auth #scrim { display:none !important; }
+  body.auth main { margin:0 auto; padding-top:60px; }
+  .authLogo { text-align:center; margin-bottom:2px; } .authLogo img { width:150px; height:150px; }
+  /* stat cards */
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:18px; margin-bottom:18px; }
+  .stat { background:#fff; border:1px solid #EAEFF4; border-radius:14px; padding:20px; display:flex; gap:18px; align-items:center; }
+  .stat .ic { width:64px; height:64px; border-radius:12px; background:var(--greenbg); display:flex; align-items:center; justify-content:center; flex:0 0 64px; }
+  .stat .ic svg { width:32px; height:32px; stroke:var(--green); fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .stat .num { font-size:30px; font-weight:700; color:var(--text); line-height:1.1; }
+  .stat .dl { font-size:13px; font-weight:500; margin-left:8px; white-space:nowrap; display:inline-block; } .dl.up { color:var(--ok); } .dl.dn { color:var(--bad); } .dl.eq { color:var(--muted); }
+  .stat .lb { color:#5D6B79; font-size:15px; margin-top:4px; }
+  .cols3 { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:18px; align-items:start; }
+  .panel { background:#fff; border:1px solid #EAEFF4; border-radius:14px; padding:20px; margin-bottom:18px; }
+  .panel h3 { margin:0 0 14px; font-size:15.5px; font-weight:500; color:#5D6B79; }
+  .brk { display:flex; gap:12px; align-items:center; }
+  .brk .lg { flex:1; min-width:0; }
+  .lgi { display:flex; align-items:center; gap:8px; padding:6px 0; font-size:14px; color:#3B4856; }
+  .lgi .d { width:9px; height:9px; border-radius:50%; flex:0 0 9px; box-shadow:0 0 0 3px rgba(0,0,0,.04); }
+  .lgi .n { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .lgi .p { font-variant-numeric:tabular-nums; }
+  .donut { position:relative; width:136px; height:136px; flex:0 0 136px; }
+  .donut svg { width:136px; height:136px; }
+  .donut .c { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .donut .c b { font-size:18px; color:var(--text); } .donut .c span { font-size:11px; }
+  .bigl > div { padding:14px 0; border-bottom:1px solid #EEF2F6; cursor:default; } .bigl > div:last-child { border-bottom:none; }
+  .bigl .bn { font-size:26px; font-weight:700; color:var(--text); } .bigl .bt { font-size:15px; color:#5D6B79; margin-top:2px; }
+  .bigl > div.link { cursor:pointer; } .bigl > div.link:hover .bt { color:var(--green2); }
+  .topl > div { padding:12px 0; border-bottom:1px solid #EEF2F6; } .topl > div:last-child { border-bottom:none; }
+  .topl .tn { font-size:17px; font-weight:700; letter-spacing:.3px; color:var(--text); } .topl .tv { font-size:16px; color:#4A5765; margin-top:3px; font-variant-numeric:tabular-nums; }
+  .sel { border:none; font-weight:600; color:var(--text); padding:0 4px; width:auto; background:transparent; font-size:15px; }
+  @media (max-width: 900px) {
+    #side { position:fixed; left:0; top:0; margin:0; border-radius:0 18px 18px 0; height:100vh; z-index:30; transform:translateX(-105%); transition:transform .2s; }
+    body.sideOpen #side { transform:none; }
+    #scrim { display:none; position:fixed; inset:0; background:rgba(20,30,40,.4); z-index:25; } body.sideOpen #scrim { display:block; }
+    .hamb { display:block; } .topbar { padding:16px 16px 4px; align-items:center; } .topbar h1 { font-size:22px; }
+    main { padding:10px 14px 30px; } .topbar .tr { display:none; }
+  }
+  #busy { position:fixed; inset:0; background:rgba(255,255,255,.6); display:flex; align-items:center;
+          justify-content:center; z-index:20; font-weight:600; color:var(--navy); }
+  table td:first-child, table th:first-child { white-space:nowrap; }
+  .seg { display:inline-flex; background:#E6ECF2; border-radius:12px; padding:4px; gap:2px; flex-wrap:wrap; }
+  .seg button { border:0; background:transparent; padding:8px 16px; border-radius:9px; font:inherit; font-weight:600; color:#5B6877; cursor:pointer; }
+  .seg button.on { background:#fff; color:var(--text); box-shadow:0 1px 3px rgba(20,30,40,.12); }
+  .pfhead { display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:10px; margin:4px 0 16px; }
+  .pfhead .rng { font-size:20px; font-weight:700; } .pfhead .cmp { color:var(--muted); font-size:13.5px; }
+  table.glance th.pfsel, table.glance td.pfsel { background:var(--greenbg); }
+  table.glance th { cursor:pointer; text-align:right; } table.glance th:first-child { text-align:left; cursor:default; }
+  table.glance td { text-align:right; white-space:nowrap; } table.glance td:first-child { text-align:left; color:#3B4856; }
+  table.glance tr.grp td { background:#F6F8FA; font-weight:700; color:var(--muted); font-size:11.5px; letter-spacing:.6px; text-transform:uppercase; text-align:left; }
+  .bars .g.now .b { outline:2px solid var(--gold); outline-offset:1px; }
+  .kv { display:grid; grid-template-columns:1fr 1fr; gap:14px 18px; }
+  .kv .k { font-size:12.5px; color:var(--muted); } .kv .v { font-size:20px; font-weight:700; }
+  .tx-in { color:var(--ok); font-weight:600; } .tx-out { color:var(--bad); font-weight:600; }
+  .stat .num { white-space:nowrap; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script>
+  /* FSESC on Supabase. The publishable key only allows sign-in; every table is closed to browsers (RLS),
+     all data goes through the fsesc-api function, which checks the user's role on every call. */
+  window.FSESC_CFG = { url: 'https://niepsmuvcvpsdafmmgcr.supabase.co', key: 'sb_publishable_h887x6_-nkSTdCIa_6-xpA_pM-R5Sfb' };
+</script>
+</head>
+<body class="auth">
+
+<div id="busy" class="hidden">Working…</div>
+<div id="testBanner" class="banner hidden">TEST MODE: new entries are saved as test data. They disappear from every screen and report when test mode is switched off at go-live.</div>
+
+<div class="shell">
+  <aside id="side">
+    <div class="logo"><img src="data:image/webp;base64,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" alt="Fivestar logo"><div>FIVESTAR<small>Solutions &amp; Equipment<br>Services Corporation</small></div></div>
+    <button class="cta" id="ctaBtn" onclick="ctaClick(event)">+ New entry</button>
+    <div class="ctaMenu hidden" id="ctaMenu"></div>
+    <nav id="nav"></nav>
+    <div class="sideUser" id="whoami"></div>
+    <div class="navi out" id="btnLogout" onclick="doLogout()"><svg viewBox="0 0 24 24"><path d="M15 4h4v16h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg><span>Log out</span></div>
+  </aside>
+  <div id="scrim" onclick="toggleSide(false)"></div>
+  <div class="content">
+    <div class="topbar">
+      <button class="hamb" onclick="toggleSide(true)">☰</button>
+      <div><div class="crumb" id="crumb">Home</div><h1 id="pageTitle">Dashboard</h1></div>
+      <div class="tr" id="topDate"></div>
+    </div>
+<main>
+
+  <!-- ===== LOGIN ===== -->
+  <section id="scrLogin" class="card" style="max-width:400px;margin:20px auto;padding:30px">
+    <div class="authLogo"><img id="authLogoImg" alt="Fivestar Solutions &amp; Equipment Services Corporation"></div>
+    <p class="muted" style="text-align:center;margin-top:0">Operations &amp; Finance</p>
+    <label>Email</label>
+    <input id="lgUser" type="email" autocomplete="username" autocapitalize="none">
+    <label>Password</label>
+    <input id="lgPin" type="password" autocomplete="current-password"
+           onkeydown="if(event.key==='Enter')doLogin()">
+    <div id="lgMsg"></div>
+    <br><button class="btn" style="width:100%" onclick="doLogin()">Log in</button>
+    <p class="muted" style="text-align:center;font-size:12px;margin-top:14px">Forgot your password? Ask the Owner to reset it.</p>
+  </section>
+
+  <!-- ===== FIRST-RUN SETUP (only while no user exists) ===== -->
+  <section id="scrSetup" class="card hidden" style="max-width:440px;margin:20px auto;padding:30px">
+    <h2>Create the Owner login</h2>
+    <p class="muted">First run only. Enter the one-time setup code you were given.</p>
+    <label>Setup code</label><input id="suCode" autocapitalize="characters">
+    <label>Full name</label><input id="suName">
+    <label>Username (shown on records)</label><input id="suUser" autocapitalize="none">
+    <label>Email (used to log in)</label><input id="suEmail" type="email" autocapitalize="none">
+    <label>Password (at least 10 characters)</label><input id="suPw" type="password" autocomplete="new-password">
+    <label>Repeat password</label><input id="suPw2" type="password" autocomplete="new-password">
+    <div id="suMsg"></div>
+    <br><button class="btn" style="width:100%" onclick="doSetup()">Create Owner login</button>
+  </section>
+
+  <!-- ===== CHANGE PIN ===== -->
+  <section id="scrPin" class="card hidden" style="max-width:400px;margin:20px auto;padding:30px">
+    <h2>Set your own password</h2>
+    <p class="muted">At least 10 characters. Don't reuse a password from another site.</p>
+    <label>Current (temporary) password</label><input id="pnOld" type="password" autocomplete="current-password">
+    <label>New password</label><input id="pnNew" type="password" autocomplete="new-password">
+    <label>Repeat new password</label><input id="pnNew2" type="password" autocomplete="new-password">
+    <div id="pnMsg"></div>
+    <br><button class="btn" style="width:100%" onclick="doChangePin()">Save password</button>
+  </section>
+
+  <!-- ===== HOME ===== -->
+  <section id="scrHome" class="hidden">
+    <div class="stats" id="tiles"></div>
+  </section>
+
+  <!-- ===== EXPENSE FORM ===== -->
+  <section id="scrExpForm" class="card hidden">
+    <div class="row" style="justify-content:space-between">
+      <h2 id="efTitle">New Expense</h2>
+      <button class="btn ghost small" onclick="show('scrHome')">← Home</button>
+    </div>
+    <input type="hidden" id="ef_expense_id">
+    <div class="grid">
+      <div><label>Date <span class="req">*</span></label><input id="ef_date" type="date"></div>
+      <div><label>Department <span class="req">*</span></label><select id="ef_department"></select></div>
+      <div><label>Category <span class="req">*</span></label><select id="ef_category" onchange="catChanged()"></select></div>
+      <div id="wrapUnit"><label>Unit <span class="req" id="unitReq">*</span></label><select id="ef_unit_no"></select></div>
+      <div id="wrapAdv" class="hidden"><label>Advance given to <span class="req">*</span></label><input id="ef_advance_to"></div>
+      <div class="full"><label>Description <span class="req">*</span></label><input id="ef_description" maxlength="200"></div>
+      <div><label>Qty</label><input id="ef_qty" inputmode="decimal" oninput="calcAmount()"></div>
+      <div><label>UoM</label><input id="ef_uom" placeholder="pcs, L, kg…"></div>
+      <div><label>Price / Unit (₱)</label><input id="ef_unit_price" inputmode="decimal" oninput="calcAmount()"></div>
+      <div><label>Amount (₱) <span class="req">*</span></label><input id="ef_amount" inputmode="decimal">
+        <div class="muted" id="amtHint"></div></div>
+      <div><label>Transfer / Bank Fees (₱)</label><input id="ef_fees" inputmode="decimal"></div>
+      <div><label>Vendor / Supplier</label><input id="ef_vendor"></div>
+      <div><label>Payment Method <span class="req">*</span></label><select id="ef_payment_method"></select></div>
+      <div><label>Paid From <span class="req">*</span></label><select id="ef_paid_from"></select></div>
+      <div><label>OR / Ref No.</label><input id="ef_ref_no" oninput="refChanged()"></div>
+      <div id="wrapNoRef"><label>No OR / Ref — reason <span class="req">*</span></label><input id="ef_no_ref_reason"></div>
+      <div><label>Purchased / Paid by <span class="req">*</span></label><input id="ef_purchased_by"></div>
+      <div class="full"><label>Notes</label><textarea id="ef_notes" rows="2"></textarea></div>
+    </div>
+    <div id="efMsg"></div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn" onclick="saveExpense(false)">Save</button>
+      <button class="btn ghost" onclick="openExpenseForm()">Clear</button>
+    </div>
+  </section>
+
+  <!-- ===== EXPENSE LIST ===== -->
+  <section id="scrExpList" class="card hidden">
+    <div class="row" style="justify-content:space-between">
+      <h2>Expenses</h2>
+      <div class="row">
+        <button class="btn small" id="btnNewExp" onclick="openExpenseForm()">+ New</button>
+        <button class="btn ghost small" onclick="show('scrHome')">← Home</button>
+      </div>
+    </div>
+    <div class="row">
+      <select id="flPeriod" style="width:auto" onchange="loadExpenses()"><option value="">All periods</option></select>
+      <select id="flStatus" style="width:auto" onchange="loadExpenses()">
+        <option value="">All statuses</option><option>Submitted</option><option>Returned</option>
+        <option>Approved</option><option>Void</option></select>
+      <input id="flSearch" style="width:auto;flex:1" placeholder="Search ID, description, vendor, ref…"
+             onkeydown="if(event.key==='Enter')loadExpenses()">
+    </div>
+    <div id="elMsg"></div>
+    <p class="muted" id="elSummary"></p>
+    <div class="scroll"><table>
+      <thead><tr><th>Date</th><th>ID</th><th>Category</th><th>Description</th><th class="num">Amount</th>
+        <th>Status</th><th></th></tr></thead>
+      <tbody id="elBody"></tbody>
+    </table></div>
+  </section>
+
+  <!-- ===== PRODUCTION FORM ===== -->
+  <section id="scrProdForm" class="card hidden">
+    <div class="row" style="justify-content:space-between">
+      <h2 id="pfTitle">New Shift Log</h2>
+      <button class="btn ghost small" onclick="show('scrHome')">← Home</button>
+    </div>
+    <input type="hidden" id="pf_prod_id">
+    <div class="grid">
+      <div><label>Date <span class="req">*</span></label><input id="pf_date" type="date"></div>
+      <div><label>Shift <span class="req">*</span></label><select id="pf_shift"></select></div>
+      <div><label>Unit <span class="req">*</span></label><select id="pf_unit_no" onchange="prodPreview()"></select></div>
+      <div id="wrapCust"><label>Customer <span class="req">*</span></label><select id="pf_customer_id" onchange="prodPreview()"></select></div>
+      <div><label>EUR no. (Equipment Utilization Report) <span class="req hidden" id="srcReq">*</span></label><input id="pf_source_doc" placeholder="e.g. EUR-00123"></div>
+      <div><label>Shift remarks</label><input id="pf_remarks"></div>
+    </div>
+    <h2 style="margin-top:18px;font-size:16px">Activities in this shift</h2>
+    <div id="pfLines"></div>
+    <button class="btn ghost small" onclick="addLine()">+ Add activity</button>
+    <p class="muted" id="pfPreview"></p>
+    <div id="pfMsg"></div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn" onclick="saveProd(false)">Save</button>
+      <button class="btn ghost" onclick="openProdForm()">Clear</button>
+    </div>
+  </section>
+
+  <!-- ===== PRODUCTION LIST ===== -->
+  <section id="scrProdList" class="card hidden">
+    <div class="row" style="justify-content:space-between">
+      <h2>Production Logs</h2>
+      <div class="row">
+        <button class="btn small" onclick="openProdForm()">+ New</button>
+        <button class="btn small gold hidden" id="btnVerifyAll" onclick="verifySelected()">Verify selected</button>
+        <button class="btn ghost small" onclick="show('scrHome')">← Home</button>
+      </div>
+    </div>
+    <div class="row">
+      <select id="plPeriod" style="width:auto" onchange="loadProd()"><option value="">All periods</option></select>
+      <select id="plUnit" style="width:auto" onchange="loadProd()"></select>
+      <select id="plOp" style="width:auto" onchange="loadProd()"></select>
+      <select id="plStatus" style="width:auto" onchange="loadProd()">
+        <option value="">All statuses</option><option>Submitted</option><option>Verified</option><option>Void</option></select>
+    </div>
+    <div id="plMsg"></div>
+    <p class="muted" id="plSummary"></p>
+    <div class="scroll"><table>
+      <thead><tr><th><input type="checkbox" id="plAll" style="width:auto" onclick="toggleAll(this)"></th>
+        <th>Date / Unit / Shift</th><th class="num">SMR hrs</th><th>Activities</th><th class="num">Revenue</th>
+        <th>Status</th><th></th></tr></thead>
+      <tbody id="plBody"></tbody>
+    </table></div>
+  </section>
+
+  <!-- ===== AVAILABILITY ===== -->
+  <section id="scrAvail" class="card hidden">
+    <div class="row" style="justify-content:space-between">
+      <h2>Equipment Availability</h2>
+      <div class="row"><button class="btn ghost small" onclick="openGaps()">Gaps →</button>
+        <button class="btn ghost small" onclick="show('scrHome')">← Home</button></div>
+    </div>
+    <div class="row">
+      <label style="margin:0">From</label><input id="avFrom" type="date" style="width:auto">
+      <label style="margin:0">To</label><input id="avTo" type="date" style="width:auto">
+      <select id="avUnit" style="width:auto"></select>
+      <button class="btn small" onclick="loadAvail()">Show</button>
+    </div>
+    <div id="avMsg"></div>
+    <p class="muted" id="avNote"></p>
+    <div class="scroll"><table>
+      <thead><tr><th>Unit</th><th class="num">Days</th><th class="num">Calendar h</th><th class="num">Working h</th><th class="num">Standby h</th>
+        <th class="num">Downtime h</th><th class="num">Unverified h</th><th class="num">PA %</th><th class="num">MA %</th><th class="num">UA %</th>
+        <th class="num">EU %</th><th class="num">Coverage %</th></tr></thead>
+      <tbody id="avBody"></tbody>
+    </table></div>
+    <p class="muted" style="margin-top:12px">PA = (Calendar − Downtime) ÷ Calendar · MA = Working ÷ (Working + Downtime) · UA = Working ÷ (Calendar − Downtime) ·
+      EU = Working ÷ Calendar · Coverage = verified hours ÷ Calendar. Working = Productive activities (actual time). Downtime = Downtime activities + gaps verified as downtime.
+      Unverified gaps are not counted until the Owner verifies them as Standby or Downtime.</p>
+  </section>
+
+  <!-- ===== GAPS ===== -->
+  <section id="scrGaps" class="card hidden">
+    <div class="row" style="justify-content:space-between">
+      <h2>Unlogged Time (Gaps)</h2>
+      <div class="row"><button class="btn ghost small" onclick="openAvail()">← Availability</button>
+        <button class="btn ghost small" onclick="show('scrHome')">← Home</button></div>
+    </div>
+    <div class="row">
+      <select id="gpStatus" style="width:auto" onchange="loadGaps()"><option value="Pending">Unverified</option><option value="Approved">Verified</option><option value="">All</option><option value="Void">Replaced (void)</option></select>
+      <label style="margin:0">From</label><input id="gpFrom" type="date" style="width:auto" onchange="loadGaps()">
+      <label style="margin:0">To</label><input id="gpTo" type="date" style="width:auto" onchange="loadGaps()">
+      <select id="gpUnit" style="width:auto" onchange="loadGaps()"></select>
+    </div>
+    <div id="gpOwner" class="card hidden" style="margin-top:12px;background:#fbfcfe">
+      <div class="grid">
+        <div><label>Verify selected as</label><select id="gpClass"></select></div>
+        <div><label>Cause / remarks</label><input id="gpRemarks" placeholder="Required for every downtime"></div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn gold small" onclick="approveSel()">Verify selected</button>
+        <button class="btn ghost small" onclick="reopenSel()">Set back to unverified</button>
+        <button class="btn ghost small" onclick="rebuildRange()">Rebuild gaps for From–To</button>
+      </div>
+    </div>
+    <div id="gpMsg"></div>
+    <p class="muted" id="gpSummary"></p>
+    <div class="scroll"><table>
+      <thead><tr><th><input type="checkbox" style="width:auto" onclick="Array.prototype.forEach.call(document.querySelectorAll('.gpChk'),function(c){c.checked=this.checked;},this)"></th>
+        <th>Date</th><th>Unit</th><th>From – To</th><th class="num">Hours</th><th>Status</th><th>Classification</th><th>Remarks / approver</th></tr></thead>
+      <tbody id="gpBody"></tbody>
+    </table></div>
+  </section>
+
+  <!-- ===== DOWNTIME LOG ===== -->
+  <section id="scrDown" class="card hidden">
+    <div class="row" style="justify-content:space-between">
+      <h2>Downtime Log</h2>
+      <div class="row"><button class="btn ghost small" onclick="openGaps()">Gaps →</button>
+        <button class="btn ghost small" onclick="show('scrHome')">← Home</button></div>
+    </div>
+    <div class="row">
+      <label style="margin:0">From</label><input id="dnFrom" type="date" style="width:auto">
+      <label style="margin:0">To</label><input id="dnTo" type="date" style="width:auto">
+      <select id="dnUnit" style="width:auto"></select>
+      <button class="btn small" onclick="loadDown()">Show</button>
+    </div>
+    <div id="dnMsg"></div>
+    <p id="dnSummary" class="muted"></p>
+    <div class="scroll"><table>
+      <thead><tr><th>Date</th><th>Unit</th><th>From – To</th><th class="num">Hours</th><th>Type</th><th>Cause</th><th>Source</th><th>Status</th><th>Work order</th></tr></thead>
+      <tbody id="dnBody"></tbody>
+    </table></div>
+    <div id="dnPossible"></div>
+  </section>
+
+  <!-- ===== MAINTENANCE LIST ===== -->
+  <section id="scrMaint" class="card hidden">
+    <div class="row" style="justify-content:space-between">
+      <h2>Maintenance — Work Orders</h2>
+      <div class="row"><button class="btn small" onclick="openWO()">+ New work order</button>
+        <button class="btn ghost small" onclick="openPM()">PM schedule →</button>
+        <button class="btn ghost small" onclick="show('scrHome')">← Home</button></div>
+    </div>
+    <div class="row">
+      <select id="woStatus" style="width:auto" onchange="loadWOs()"><option value="Not completed">Not completed</option><option value="">All</option></select>
+      <select id="woType" style="width:auto" onchange="loadWOs()"></select>
+      <select id="woUnit" style="width:auto" onchange="loadWOs()"></select>
+      <label style="margin:0">From</label><input id="woFrom" type="date" style="width:auto" onchange="loadWOs()">
+      <label style="margin:0">To</label><input id="woTo" type="date" style="width:auto" onchange="loadWOs()">
+    </div>
+    <div id="woMsg"></div>
+    <div id="woSummary"></div>
+    <div class="scroll"><table>
+      <thead><tr><th>WO / Unit</th><th>Type / System</th><th>Problem</th><th>Downtime</th><th class="num">Hrs</th><th class="num">Cost ₱</th><th>Status</th><th></th></tr></thead>
+      <tbody id="woBody"></tbody>
+    </table></div>
+  </section>
+
+  <!-- ===== WORK ORDER FORM ===== -->
+  <section id="scrWO" class="card hidden">
+    <div class="row" style="justify-content:space-between">
+      <h2 id="wfTitle">New Work Order</h2>
+      <button class="btn ghost small" onclick="backFromWO()">← Back</button>
+    </div>
+    <input type="hidden" id="wf_wo_id">
+    <div class="grid">
+      <div><label>Unit <span class="req">*</span></label><select id="wf_unit_no" onchange="pmOpts()"></select></div>
+      <div class="wfFull"><label>Type <span class="req">*</span></label><select id="wf_wo_type" onchange="woTypeChanged()"></select></div>
+      <div><label>System <span class="req">*</span></label><select id="wf_system"></select></div>
+      <div class="wfFull"><label>Priority <span class="req">*</span></label><select id="wf_priority"></select></div>
+      <div class="wfFull"><label>Job card no. <span class="req" id="jcReq">*</span></label><input id="wf_job_card_no" placeholder="e.g. JC-0456"></div>
+      <div class="wfFull"><label>Status <span class="req">*</span></label><select id="wf_status"></select></div>
+      <div><label>Reported date & time <span class="req">*</span></label><input id="wf_reported_at" type="datetime-local"></div>
+      <div class="wfFull"><label>Reported by</label><input id="wf_reported_by"></div>
+      <div class="full"><label>Problem / job description <span class="req">*</span></label><textarea id="wf_problem" rows="2"></textarea></div>
+      <div><label>Downtime start (unit stopped)</label><input id="wf_down_start" type="datetime-local" oninput="woHrs()"></div>
+      <div class="wfFull"><label>Downtime end (unit released)</label><input id="wf_down_end" type="datetime-local" oninput="woHrs()"></div>
+      <div class="wfFull"><label>Downtime hours (computed)</label><input id="wfHrs" readonly></div>
+      <div class="wfFull"><label>SMR at service</label><input id="wf_smr_at_service" inputmode="decimal"></div>
+      <div class="wfFull hidden" id="wrapPM"><label>PM plan completed <span class="req">*</span></label><select id="wf_pm_plan_id"></select></div>
+      <div class="full wfFull"><label>Action taken</label><textarea id="wf_action_taken" rows="2"></textarea></div>
+      <div class="wfFull"><label>Mechanic(s)</label><input id="wf_mechanics"></div>
+      <div class="wfFull"><label>Labor hours</label><input id="wf_labor_hrs" inputmode="decimal"></div>
+      <div class="full wfFull"><label>Parts used</label><input id="wf_parts_used" placeholder="e.g. 2 hydraulic hoses, 20 L hydraulic oil"></div>
+      <div class="wfFull"><label>Linked expense IDs</label><input id="wf_expense_ids" placeholder="EXP-000012, EXP-000015"></div>
+      <div class="wfFull"><label>External labor / shop cost (₱)</label><input id="wf_external_cost" inputmode="decimal"></div>
+    </div>
+    <p class="muted" id="wfNote"></p>
+    <div id="wfMsg"></div>
+    <div class="row" style="margin-top:14px"><button class="btn" onclick="saveWO(false)">Save</button></div>
+  </section>
+
+  <!-- ===== PM SCHEDULE ===== -->
+  <section id="scrPM" class="card hidden">
+    <div class="row" style="justify-content:space-between">
+      <h2>PM Schedule</h2>
+      <div class="row"><button class="btn ghost small" onclick="openMaint()">← Work orders</button>
+        <button class="btn ghost small" onclick="show('scrHome')">← Home</button></div>
+    </div>
+    <p class="muted" id="pmNote"></p>
+    <div class="scroll"><table>
+      <thead><tr><th>Unit</th><th>Service</th><th class="num">Every</th><th class="num">Last done SMR</th><th class="num">Due at SMR</th>
+        <th class="num">Current SMR</th><th class="num">Hours left</th><th>Status</th><th></th></tr></thead>
+      <tbody id="pmBody"></tbody>
+    </table></div>
+  </section>
+
+  <!-- ===== BILLING LIST ===== -->
+  <section id="scrBill" class="card hidden">
+    <div class="row" style="justify-content:space-between">
+      <h2>Billing &amp; Collections</h2>
+      <button class="btn ghost small" onclick="show('scrHome')">← Home</button>
+    </div>
+    <div id="arBox"></div>
+    <div class="card" style="background:#fbfcfe" id="prepBox">
+      <div class="row">
+        <b style="color:#1F3864">Prepare billing:</b>
+        <select id="bpCust" style="width:auto"></select>
+        <select id="bpPeriod" style="width:auto"></select>
+        <button class="btn small" onclick="prepareBill()">Prepare from verified logs</button>
+      </div>
+      <p class="muted" style="margin:6px 0 0">Cutoffs: A = 1st–15th, B = 16th–end of month. All shift logs in the cutoff must be verified first.</p>
+    </div>
+    <div class="row">
+      <select id="blStatus" style="width:auto" onchange="loadBills()">
+        <option value="">All</option><option>Draft</option><option value="Open">Unpaid / partial</option><option>Paid</option><option>Void</option></select>
+    </div>
+    <div id="blMsg"></div>
+    <div class="scroll"><table>
+      <thead><tr><th>Cutoff</th><th>Invoice</th><th>Customer</th><th class="num">Net</th><th class="num">VAT</th><th class="num">WHT</th>
+        <th class="num">Net receivable</th><th class="num">Paid</th><th class="num">Balance</th><th>Status</th><th></th></tr></thead>
+      <tbody id="blBody"></tbody>
+    </table></div>
+  </section>
+
+  <!-- ===== INVOICE ===== -->
+  <section id="scrInv" class="card hidden">
+    <div class="row" style="justify-content:space-between">
+      <h2 id="ivTitle">Invoice</h2>
+      <button class="btn ghost small" onclick="openBilling()">← Billing</button>
+    </div>
+    <p id="ivHead" class="muted"></p>
+    <div id="ivWarn"></div>
+    <div class="scroll"><table>
+      <thead><tr><th>Unit</th><th>Activity</th><th class="num">Rate</th><th class="num">App qty</th><th class="num">Reconciled qty</th>
+        <th class="num">Variance</th><th class="num">Amount ₱</th><th>Variance remarks</th></tr></thead>
+      <tbody id="ivLines"></tbody>
+    </table></div>
+    <div id="ivTotals" style="margin-top:10px"></div>
+    <label>Invoice remarks</label><input id="ivRemarks">
+    <div id="ivMsg"></div>
+    <div class="row" id="ivDraftBtns" style="margin-top:12px">
+      <button class="btn" onclick="saveDraft()">Save reconciled quantities</button>
+    </div>
+    <div class="card hidden" id="ivIssueBox" style="margin-top:14px;background:#fbfcfe">
+      <h2 style="font-size:15px">Issue invoice</h2>
+      <div class="grid">
+        <div><label>Official invoice no. <span class="req">*</span></label><input id="isNo"></div>
+        <div><label>Billing date <span class="req">*</span></label><input id="isDate" type="date" onchange="dueDefault()"></div>
+        <div><label>Due date</label><input id="isDue" type="date"></div>
+      </div>
+      <div class="row" style="margin-top:10px"><button class="btn gold" onclick="issueInv()">Issue (locks the cutoff)</button></div>
+    </div>
+    <div class="card hidden" id="ivPayBox" style="margin-top:14px">
+      <h2 style="font-size:15px">Collections</h2>
+      <div class="scroll"><table><thead><tr><th>Date</th><th>Ref no.</th><th>Received into</th><th class="num">Amount</th><th>By</th><th></th></tr></thead>
+        <tbody id="ivPays"></tbody></table></div>
+      <div id="payForm" class="grid" style="margin-top:10px">
+        <div><label>Payment date <span class="req">*</span></label><input id="py_date" type="date"></div>
+        <div><label>Amount (₱) <span class="req">*</span></label><input id="py_amount" inputmode="decimal"></div>
+        <div><label>Received into <span class="req">*</span></label><select id="py_received_into"></select></div>
+        <div><label>Reference no. <span class="req">*</span></label><input id="py_ref_no" placeholder="OR / deposit / transfer ref"></div>
+        <div class="full"><label>Notes</label><input id="py_notes"></div>
+        <div><button class="btn" onclick="savePay(false)">Record payment</button></div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:14px"><button class="btn ghost small hidden" id="ivVoid" style="color:#b3261e;border-color:#b3261e" onclick="voidInv()">Void invoice</button></div>
+  </section>
+
+  <!-- ===== LOANS ===== -->
+  <section id="scrLoans" class="card hidden">
+    <div class="row" style="justify-content:space-between">
+      <h2>Loans</h2>
+      <div class="row"><button class="btn small hidden" id="lnNewBtn" onclick="loanForm()">+ Register loan</button>
+        <button class="btn ghost small" onclick="show('scrHome')">← Home</button></div>
+    </div>
+    <div id="lnSum"></div>
+    <div class="scroll"><table>
+      <thead><tr><th>Loan</th><th>Lender / method</th><th class="num">Principal</th><th class="num">Rate</th><th class="num">Principal balance</th>
+        <th class="num">Unpaid interest</th><th class="num">Payoff</th><th class="num">Arrears</th><th>Next due</th><th></th></tr></thead>
+      <tbody id="lnBody"></tbody>
+    </table></div>
+    <div id="lnMsg"></div>
+
+    <div class="card hidden" id="lnForm" style="margin-top:12px;background:#fbfcfe">
+      <h2 style="font-size:15px" id="lnFormTitle">Register loan</h2>
+      <input type="hidden" id="lf_loan_id">
+      <div class="grid">
+        <div><label>Lender <span class="req">*</span></label><input id="lf_lender"></div>
+        <div><label>Type <span class="req">*</span></label><select id="lf_loan_type"></select></div>
+        <div><label>Interest method <span class="req">*</span></label><select id="lf_interest_method" onchange="lnHelp()"></select><div class="muted" id="lnHelp"></div></div>
+        <div><label>Principal (₱) <span class="req">*</span></label><input id="lf_principal" inputmode="decimal"></div>
+        <div><label>Interest rate (decimal: 0.01 = 1%) <span class="req">*</span></label><input id="lf_interest_rate" inputmode="decimal"></div>
+        <div><label>Rate is per</label><select id="lf_rate_basis"><option value="month">month</option><option value="year">year</option></select></div>
+        <div><label>Date borrowed / released <span class="req">*</span></label><input id="lf_date_borrowed" type="date"></div>
+        <div><label>First due date</label><input id="lf_first_due_date" type="date"><div class="muted">Blank = one month after release</div></div>
+        <div><label>Term (months)</label><input id="lf_term_months" inputmode="numeric"></div>
+        <div><label>Monthly payment per contract (₱)</label><input id="lf_monthly_payment" inputmode="decimal"><div class="muted">Blank = computed from method, rate and term</div></div>
+        <div><label>Received into</label><select id="lf_received_into"></select></div>
+        <div><label>Status</label><select id="lf_status"><option>Active</option><option>Closed</option></select></div>
+        <div><label>Purpose</label><input id="lf_purpose"></div>
+        <div><label>Remarks</label><input id="lf_remarks"></div>
+      </div>
+      <h2 style="font-size:14px;margin-top:14px">Opening snapshot (only if you do NOT have the full payment history)</h2>
+      <div class="grid">
+        <div><label>Principal balance as of</label><input id="lf_opening_date" type="date"></div>
+        <div><label>Principal balance (₱)</label><input id="lf_opening_balance" inputmode="decimal"></div>
+        <div><label>Unpaid interest at that date (₱)</label><input id="lf_opening_interest" inputmode="decimal"></div>
+      </div>
+      <p class="muted">With full history: leave this blank and add every past payment with <b>+ Past payment</b>. The balance is then computed from the original loan.</p>
+      <div id="lfMsg"></div>
+      <div class="row" style="margin-top:10px"><button class="btn" onclick="saveLoan()">Save loan</button><button class="btn ghost" onclick="$('lnForm').classList.add('hidden')">Close</button></div>
+    </div>
+
+    <div class="card hidden" id="lpForm" style="margin-top:12px;background:#fbfcfe">
+      <h2 style="font-size:15px" id="lpTitle">Record payment</h2>
+      <input type="hidden" id="lp_loan_id"><input type="hidden" id="lp_kind">
+      <div class="grid">
+        <div><label>Payment date <span class="req">*</span></label><input id="lp_date" type="date" onchange="lpPreview()"></div>
+        <div><label>Amount paid (₱) <span class="req">*</span></label><input id="lp_amount" inputmode="decimal" oninput="lpPreview()"></div>
+        <div class="full"><div id="lpPrev" class="msg" style="background:#eef3fb"></div></div>
+        <div><label><input type="checkbox" id="lpManual" style="width:auto" onchange="lpManualToggle()"> Split manually (as per lender statement)</label></div>
+        <div></div>
+        <div class="lpMan hidden"><label>Interest portion (₱)</label><input id="lp_interest_paid" inputmode="decimal"></div>
+        <div class="lpMan hidden"><label>Principal portion (₱)</label><input id="lp_principal_paid" inputmode="decimal"></div>
+        <div class="lpPay"><label>Paid from <span class="req">*</span></label><select id="lp_paid_from"></select></div>
+        <div class="lpPay"><label>Payment method <span class="req">*</span></label><select id="lp_payment_method"></select></div>
+        <div><label>Reference no. <span class="req lpPayStar">*</span></label><input id="lp_ref_no"></div>
+        <div class="lpHist hidden"><label>Link to existing expense ID (2026)</label><input id="lp_expense_id" placeholder="optional, e.g. EXP-000123"></div>
+        <div class="full"><label>Remarks</label><input id="lp_notes"></div>
+      </div>
+      <p class="muted" id="lpNote"></p>
+      <div id="lpMsg"></div>
+      <div class="row" style="margin-top:10px"><button class="btn" onclick="saveLoanPay(false)">Save</button><button class="btn ghost" onclick="$('lpForm').classList.add('hidden')">Close</button></div>
+    </div>
+
+    <div class="card hidden" id="lnDetail" style="margin-top:12px">
+      <div class="row" style="justify-content:space-between"><h2 style="font-size:15px" id="ldTitle"></h2>
+        <button class="btn ghost small" onclick="$('lnDetail').classList.add('hidden')">Close</button></div>
+      <div id="ldHead"></div>
+      <h2 style="font-size:14px;margin-top:12px">Ledger (what actually happened)</h2>
+      <div class="scroll"><table><thead><tr><th>Date</th><th>Entry</th><th class="num">Interest</th><th class="num">Principal</th><th class="num">Unpaid interest</th><th class="num">Principal balance</th><th></th></tr></thead><tbody id="ldLedger"></tbody></table></div>
+      <h2 style="font-size:14px;margin-top:12px">Contract schedule (what should be paid)</h2>
+      <div class="scroll" style="max-height:340px"><table><thead><tr><th>#</th><th>Due</th><th class="num">Payment</th><th class="num">Interest</th><th class="num">Principal</th><th class="num">Balance</th></tr></thead><tbody id="ldSched"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- ===== CASH ADVANCES ===== -->
+  <section id="scrAdv" class="card hidden">
+    <div class="row" style="justify-content:space-between">
+      <h2>Cash Advances</h2>
+      <button class="btn ghost small" onclick="show('scrHome')">← Home</button>
+    </div>
+    <div class="row"><select id="adState" style="width:auto" onchange="loadAdv()"><option value="Not liquidated">Not liquidated</option><option>Overdue</option><option>Liquidated</option><option value="">All</option></select></div>
+    <p class="muted" id="adSum"></p>
+    <div id="adMsg"></div>
+    <div class="scroll"><table>
+      <thead><tr><th>Advance</th><th>Given to</th><th class="num">Amount</th><th class="num">Receipts</th><th class="num">Returned</th><th class="num">Balance</th><th class="num">Days</th><th>Status</th><th></th></tr></thead>
+      <tbody id="adBody"></tbody>
+    </table></div>
+    <div class="card hidden" id="lqBox" style="margin-top:12px;background:#fbfcfe">
+      <h2 style="font-size:15px" id="lqTitle"></h2>
+      <div class="scroll"><table><thead><tr><th>Date</th><th>Category</th><th>Description</th><th>OR no.</th><th class="num">Receipt</th><th class="num">Cash returned</th><th>Status</th><th></th></tr></thead>
+        <tbody id="lqLines"></tbody></table></div>
+      <div class="grid" id="lqForm" style="margin-top:10px">
+        <div><label>Date <span class="req">*</span></label><input id="lq_date" type="date"></div>
+        <div><label>Receipt category</label><select id="lq_category"></select></div>
+        <div><label>Unit (if for equipment)</label><select id="lq_unit_no"></select></div>
+        <div><label>Description</label><input id="lq_description"></div>
+        <div><label>Receipt amount (₱)</label><input id="lq_amount" inputmode="decimal"></div>
+        <div><label>OR / receipt no.</label><input id="lq_ref_no"></div>
+        <div><label>Cash returned (₱)</label><input id="lq_returned_cash" inputmode="decimal"></div>
+        <div><label>Notes</label><input id="lq_notes"></div>
+        <div><button class="btn" onclick="saveLiq()">Add to liquidation</button></div>
+      </div>
+      <div id="lqMsg"></div>
+    </div>
+  </section>
+
+  <!-- ===== ATTENDANCE ===== -->
+  <section id="scrAtt" class="card hidden">
+    <div class="row" style="justify-content:space-between">
+      <h2>Attendance</h2>
+      <button class="btn ghost small" onclick="show('scrHome')">← Home</button>
+    </div>
+    <div class="row"><label style="margin:0">Date</label><input id="atDate" type="date" style="width:auto" onchange="loadAtt()">
+      <button class="btn ghost small" onclick="attSummary()">Cutoff summary</button></div>
+    <p class="muted">People with production logged that day are pre-set to Present and cannot be marked Absent / Leave / Rest day.</p>
+    <div id="atMsg"></div>
+    <div class="scroll"><table><thead><tr><th>Name</th><th>Position</th><th class="num">Logged h</th><th>Status</th><th>Remarks</th></tr></thead><tbody id="atBody"></tbody></table></div>
+    <div class="row" style="margin-top:10px"><button class="btn" id="atSave" onclick="saveAtt()">Save attendance</button></div>
+    <div id="atSum" style="margin-top:14px"></div>
+  </section>
+
+  <!-- ===== INCENTIVES ===== -->
+  <section id="scrInc" class="card hidden">
+    <div class="row" style="justify-content:space-between">
+      <h2>Incentives</h2>
+      <button class="btn ghost small" onclick="show('scrHome')">← Home</button>
+    </div>
+    <div class="row"><select id="icPeriod" style="width:auto" onchange="loadInc()"></select></div>
+    <p class="muted">Paid on client-reconciled quantities from issued invoices. An operator's share = their logged qty ÷ all logged qty on that unit and activity × reconciled qty.</p>
+    <div id="icMsg"></div>
+    <div id="icBody"></div>
+    <div class="row" style="margin-top:12px"><button class="btn gold hidden" id="icFin" onclick="finInc()">Finalize incentives</button>
+      <button class="btn ghost small hidden" id="icVoid" style="color:#b3261e;border-color:#b3261e" onclick="voidInc()">Void finalized</button></div>
+  </section>
+
+  <!-- ===== DASHBOARD ===== -->
+  <section id="scrDash" class="hidden">
+    <div class="row noprint" style="justify-content:flex-end;margin:0 0 12px">
+      <button class="btn ghost small" onclick="openPerf()">Daily · MTD · YTD →</button>
+      <button class="btn ghost small" onclick="openDash()">↻ Refresh</button>
+    </div>
+    <div id="dbBody"></div>
+  </section>
+
+  <!-- ===== PERIOD PERFORMANCE ===== -->
+  <section id="scrPerf" class="hidden">
+    <div class="row noprint" style="justify-content:space-between;margin:0 0 6px;gap:10px;flex-wrap:wrap">
+      <div class="seg" id="pfTabs"></div>
+      <div class="row" style="gap:8px">
+        <label style="margin:0;align-self:center">As of</label>
+        <input type="date" id="pfDate" style="width:auto" onchange="loadPerf()">
+        <button class="btn ghost small" onclick="$('pfDate').value=S.boot.today;loadPerf()">Today</button>
+        <button class="btn ghost small" onclick="loadPerf()">↻ Refresh</button>
+        <button class="btn ghost small" onclick="window.print()">Print</button>
+      </div>
+    </div>
+    <div id="pfBody"><p class="muted">Loading…</p></div>
+  </section>
+
+  <!-- ===== FINANCIAL STATEMENTS ===== -->
+  <section id="scrFS" class="card hidden">
+    <div class="row noprint" style="justify-content:space-between">
+      <h2>Financial Statements</h2>
+      <div class="row"><button class="btn ghost small" onclick="window.print()">Print / PDF</button><button class="btn ghost small" onclick="show('scrHome')">← Home</button></div>
+    </div>
+    <div class="row noprint">
+      <select id="fsPreset" style="width:auto" onchange="fsPreset()"><option value="mtd">This month</option><option value="lm">Last month</option>
+        <option value="qtd">This quarter</option><option value="ytd" selected>Year to date</option><option value="y26">Year 2026</option><option value="custom">Custom</option></select>
+      <label style="margin:0">From</label><input id="fsFrom" type="date" style="width:auto">
+      <label style="margin:0">To</label><input id="fsTo" type="date" style="width:auto">
+      <button class="btn small" onclick="loadFS()">Show</button>
+    </div>
+    <div id="fsMsg"></div>
+    <div id="fsBody"></div>
+  </section>
+
+  <!-- ===== MASTER LISTS ===== -->
+  <section id="scrMasters" class="card hidden">
+    <div class="row" style="justify-content:space-between">
+      <h2>Master Lists</h2>
+      <button class="btn ghost small" onclick="show('scrHome')">← Home</button>
+    </div>
+    <div id="dataTools" class="hidden" style="border:1px dashed #c9a227;border-radius:10px;padding:12px;margin:8px 0 16px">
+      <b>Data tools (Owner)</b>
+      <p class="muted" style="margin:6px 0">Import 2026 history from <i>FSESC_2026_Import.xlsx</i>. Safe to run again: rows already imported are skipped.</p>
+      <div class="row"><input type="file" id="impFile" accept=".xlsx" style="max-width:320px">
+        <button class="btn small" onclick="import2026()">Import 2026 data</button>
+        <button class="btn ghost small" onclick="lock2026()">Lock 2026 periods</button></div>
+      <div id="impMsg"></div>
+      <hr style="border:none;border-top:1px solid #e3e3e3;margin:12px 0">
+      <b>Voided records</b>
+      <p class="muted" style="margin:6px 0">Permanently delete records that were voided. A full copy is kept in the audit log.</p>
+      <div class="row"><select id="dvTable" style="max-width:260px" onchange="loadVoided()"></select></div>
+      <div id="dvMsg"></div><div class="scroll"><table><tbody id="dvBody"></tbody></table></div>
+    </div>
+    <select id="mlTable" onchange="loadMaster()" style="max-width:320px"></select>
+    <h2 id="mfTitle" style="font-size:15px;margin-top:16px">Add new</h2>
+    <div class="grid" id="mfFields"></div>
+    <div id="mfMsg"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn" onclick="saveMaster()">Save</button>
+      <button class="btn ghost" onclick="masterForm()">Clear / add new</button>
+    </div>
+    <div class="scroll" style="margin-top:16px"><table><thead id="mlHead"></thead><tbody id="mlBody"></tbody></table></div>
+  </section>
+
+  <!-- ===== USERS ===== -->
+  <section id="scrUsers" class="card hidden">
+    <div class="row" style="justify-content:space-between">
+      <h2>Users</h2>
+      <button class="btn ghost small" onclick="show('scrHome')">← Home</button>
+    </div>
+    <div class="grid">
+      <input type="hidden" id="uf_user_id">
+      <div><label>Username <span class="req">*</span></label><input id="uf_username" autocapitalize="none"></div>
+      <div><label>Email (login) <span class="req">*</span></label><input id="uf_email" type="email" autocapitalize="none"></div>
+      <div><label>Full name <span class="req">*</span></label><input id="uf_full_name"></div>
+      <div><label>Role <span class="req">*</span></label>
+        <select id="uf_role" onchange="$('wrapUfOp').classList.toggle('hidden', this.value!=='Operator')">
+          <option value="">— choose —</option><option>Owner</option><option>Board</option><option>Clerk</option><option>Mechanic</option><option>Operator</option></select></div>
+      <div id="wrapUfOp" class="hidden"><label>Linked operator <span class="req">*</span></label><select id="uf_operator_id"></select></div>
+      <div><label>Active</label><select id="uf_active"><option value="true">Yes</option><option value="false">No</option></select></div>
+    </div>
+    <div id="ufMsg"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn" onclick="saveUser()">Save user</button>
+      <button class="btn ghost" onclick="clearUserForm()">Clear</button>
+    </div>
+    <div class="scroll" style="margin-top:16px"><table>
+      <thead><tr><th>Username</th><th>Email</th><th>Name</th><th>Role</th><th>Status</th><th>Last login</th><th></th></tr></thead>
+      <tbody id="ulBody"></tbody>
+    </table></div>
+  </section>
+
+</main>
+  </div>
+</div>
+
+<script>
+/* ---------- Supabase transport (replaces google.script.run; same call style) ---------- */
+var sb = window.supabase.createClient(FSESC_CFG.url, FSESC_CFG.key, { auth: { persistSession: true, storageKey: 'fsesc-auth' } });
+function apiFetch(fn, args){
+  return sb.auth.getSession().then(function(r){
+    var tok = r && r.data && r.data.session ? r.data.session.access_token : null;
+    return fetch(FSESC_CFG.url + '/functions/v1/fsesc-api', { method:'POST',
+      headers:{ 'Content-Type':'application/json', 'apikey':FSESC_CFG.key, 'Authorization':'Bearer ' + (tok || FSESC_CFG.key) },
+      body: JSON.stringify({ fn: fn, args: args || [] }) });
+  }).then(function(res){
+    return res.json().catch(function(){ throw new Error('Server error (' + res.status + '). Please try again.'); });
+  }).then(function(j){
+    if (!j || j.ok !== true) throw new Error((j && j.error) || 'Server error. Please try again.');
+    return j.result;
+  });
+}
+var google = { script: { get run(){
+  var ok = null, err = null, t = {
+    withSuccessHandler: function(f){ ok = f; return p; },
+    withFailureHandler: function(f){ err = f; return p; } };
+  var p = new Proxy(t, { get: function(o, name){
+    if (name in o) return o[name];
+    return function(){ var a = [].slice.call(arguments);
+      apiFetch(name, a).then(function(r){ if (ok) ok(r); }, function(e){ if (err) err(e); else console.error(e); }); };
+  } });
+  return p;
+} } };
+
+/* ---------- state ---------- */
+var S = { token:null, user:null, boot:null, rows:[] };
+var store = { get:function(k){ try{return sessionStorage.getItem(k);}catch(e){return null;} },
+              set:function(k,v){ try{sessionStorage.setItem(k,v);}catch(e){} },
+              del:function(k){ try{sessionStorage.removeItem(k);}catch(e){} } };
+
+/* ---------- helpers ---------- */
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+function peso(n){ return Number(n||0).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+var TITLES = { scrHome:['Home','Home'], scrDash:['Home','Dashboard'], scrExpForm:['Finance / Expenses','Expense entry'], scrExpList:['Finance','Expenses'],
+  scrProdForm:['Operations / Shift logs','Shift log entry'], scrProdList:['Operations','Shift logs'], scrUsers:['Administration','Users'], scrMasters:['Administration','Master lists'],
+  scrAvail:['Operations','Equipment availability'], scrGaps:['Operations','Unlogged time'], scrDown:['Operations','Downtime log'], scrMaint:['Maintenance','Work orders'],
+  scrWO:['Maintenance / Work orders','Work order'], scrPM:['Maintenance','PM schedule'], scrBill:['Finance','Billing & collections'], scrInv:['Finance / Billing','Invoice'],
+  scrLoans:['Finance','Loans'], scrAdv:['Finance','Cash advances'], scrAtt:['People','Attendance'], scrInc:['People','Incentives'], scrFS:['Finance','Financial statements'], scrPerf:['Home','Performance · Daily, MTD, Monthly, YTD, Annual'],
+  scrLogin:['',''], scrPin:['',''], scrSetup:['',''] };
+var NAV_OF = {};
+function show(id){
+  if (id === 'scrHome' && S.boot && has('dash.view') && !show._dash) { show._dash = true; openDash(); show._dash = false; return; }
+  document.body.classList.toggle('auth', id === 'scrLogin' || id === 'scrPin' || id === 'scrSetup');
+  var t = TITLES[id] || ['', ''];
+  $('crumb').textContent = t[0] || 'Home'; $('pageTitle').textContent = t[1];
+  Array.prototype.forEach.call(document.querySelectorAll('.navi[data-scr]'), function(n){ n.classList.toggle('active', n.dataset.scr === (NAV_OF[id] || id)); });
+  toggleSide(false); $('ctaMenu').classList.add('hidden');
+  showRaw(id);
+}
+function toggleSide(on){ document.body.classList.toggle('sideOpen', !!on); }
+function showRaw(id){ ['scrLogin','scrSetup','scrPin','scrHome','scrExpForm','scrExpList','scrProdForm','scrProdList','scrUsers','scrMasters','scrAvail','scrGaps','scrDown','scrMaint','scrWO','scrPM','scrBill','scrInv','scrLoans','scrAdv','scrAtt','scrInc','scrDash','scrFS','scrPerf'].forEach(function(s){ $(s).classList.toggle('hidden', s!==id); }); window.scrollTo(0,0); }
+function msg(el, type, html){ $(el).innerHTML = html ? '<div class="msg '+type+'">'+html+'</div>' : ''; }
+function list(items){ return '<ul>'+items.map(function(i){return '<li>'+esc(i)+'</li>';}).join('')+'</ul>'; }
+function has(p){ return S.boot && S.boot.perms.indexOf(p) > -1; }
+
+/** Calls a server function. Handles the busy overlay and expired sessions. */
+var BUSY = 0;
+function busy(on){ BUSY = Math.max(0, BUSY + (on ? 1 : -1)); $('busy').classList.toggle('hidden', BUSY === 0); }
+function call(fn, args, onOk, onErr){
+  busy(true);
+  var r = google.script.run
+    .withSuccessHandler(function(res){ busy(false); onOk && onOk(res); })
+    .withFailureHandler(function(e){
+      busy(false);
+      var m = (e && e.message) || String(e);
+      if (m.indexOf('SESSION_EXPIRED') > -1) { sb.auth.signOut(); store.del('fsesc_token'); S.token=null; show('scrLogin'); msg('lgMsg','warn','Your session ended. Please log in again.'); return; }
+      onErr ? onErr(m) : alert(m);
+    });
+  r[fn].apply(r, args);
+}
+
+/* ---------- login ---------- */
+function doLogin(){
+  msg('lgMsg');
+  var email = $('lgUser').value.trim(), pw = $('lgPin').value;
+  if (!email || !pw) return msg('lgMsg','err','Enter your email and password.');
+  busy(true);
+  sb.auth.signInWithPassword({ email: email, password: pw }).then(function(r){
+    busy(false);
+    if (r.error) return msg('lgMsg','err', /invalid/i.test(r.error.message) ? 'Wrong email or password.' : esc(r.error.message));
+    $('lgPin').value = ''; S.token = 'sb'; store.set('fsesc_token', 'sb');
+    call('loginDone', [], function(){ boot(); }, function(m){ sb.auth.signOut(); msg('lgMsg','err',esc(m)); });
+  });
+}
+function doSetup(){
+  msg('suMsg');
+  if ($('suPw').value !== $('suPw2').value) return msg('suMsg','err','The two passwords do not match.');
+  call('setupOwner', [{ setup_code:$('suCode').value, full_name:$('suName').value, username:$('suUser').value,
+                        email:$('suEmail').value, password:$('suPw').value }], function(res){
+    ['suCode','suPw','suPw2'].forEach(function(i){ $(i).value=''; });
+    $('lgUser').value = $('suEmail').value; show('scrLogin'); msg('lgMsg','ok',esc(res.message));
+  }, function(m){ msg('suMsg','err',esc(m)); });
+}
+function doChangePin(){
+  msg('pnMsg');
+  var nw = $('pnNew').value;
+  if (nw !== $('pnNew2').value) return msg('pnMsg','err','The two new passwords do not match.');
+  if (nw.length < 10) return msg('pnMsg','err','Password: at least 10 characters.');
+  if (nw === $('pnOld').value) return msg('pnMsg','err','New password must be different.');
+  busy(true);
+  sb.auth.signInWithPassword({ email: S.user.email, password: $('pnOld').value }).then(function(r){
+    if (r.error) { busy(false); return msg('pnMsg','err','Current password is wrong.'); }
+    return sb.auth.updateUser({ password: nw }).then(function(u){
+      busy(false);
+      if (u.error) return msg('pnMsg','err',esc(u.error.message));
+      ['pnOld','pnNew','pnNew2'].forEach(function(i){ $(i).value=''; });
+      call('passwordChanged', [], function(){ boot(); }, function(m){ msg('pnMsg','err',esc(m)); });
+    });
+  });
+}
+function doLogout(){ sb.auth.signOut(); store.del('fsesc_token'); S.token=null; S.boot=null; $('whoami').innerHTML=''; show('scrLogin'); }
+function setLogo(){ var i = document.querySelector('.logo img'); if (i && $('authLogoImg')) $('authLogoImg').src = i.src; }
+function setWho(){ $('whoami').innerHTML = S.user ? '<b>'+esc(S.user.full_name)+'</b>'+esc(S.user.role) : ''; }
+
+function prefetchDash(){
+  var p = S.pre = { t: Date.now(), d: null, err: false, wait: null };
+  google.script.run
+    .withSuccessHandler(function(d){ p.d = d; if (p.wait) { var w = p.wait; p.wait = null; w(d); } })
+    .withFailureHandler(function(){ p.err = true; if (p.wait) { var w = p.wait; p.wait = null; w(null); } })
+    .dashboard(S.token);
+}
+function dashGet(cb){
+  var p = S.pre; S.pre = null;
+  if (p && !p.err && Date.now() - p.t < 60000) {
+    if (p.d) { cb(p.d); return; }
+    busy(true);
+    p.wait = function(d){ busy(false); if (d) cb(d); else call('dashboard', [S.token], cb); };
+    return;
+  }
+  call('dashboard', [S.token], cb);
+}
+function boot(stay){
+  if (!stay) prefetchDash();
+  call('getBootData', [S.token], function(b){
+    S.boot = b; S.user = b.user; setWho();
+    if (b.user.must_change_pin) { show('scrPin'); return; }
+    $('dataTools').classList.toggle('hidden', b.user.role !== 'Owner');
+    if (b.user.role === 'Owner') initVoided();
+    $('testBanner').classList.toggle('hidden', !b.test_mode);
+    fillSelect('ef_department', b.departments);
+    fillSelect('ef_category', b.categories.filter(function(c){ return c.type !== 'Financing'; }).map(function(c){return c.name;}));
+    fillSelect('ef_unit_no', b.units);
+    fillSelect('ef_payment_method', b.payment_methods);
+    fillSelect('ef_paid_from', b.cash_accounts);
+    $('btnNewExp').classList.toggle('hidden', !has('expense.create'));
+    fillSelect('pf_shift', b.shifts);
+    fillSelect('pf_unit_no', b.units);
+    $('pf_customer_id').innerHTML = b.customers.map(function(c){ return '<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>'; }).join('');
+    if (b.customers.length > 1) $('pf_customer_id').insertAdjacentHTML('afterbegin','<option value="">— choose —</option>');
+    $('wrapCust').classList.toggle('hidden', b.customers.length <= 1);
+    $('uf_operator_id').innerHTML = '<option value="">— choose —</option>' + b.operators.map(function(o){ return '<option value="'+esc(o.id)+'">'+esc(o.name)+'</option>'; }).join('');
+    $('plUnit').innerHTML = '<option value="">All units</option>' + b.units.map(function(u){ return '<option>'+esc(u)+'</option>'; }).join('');
+    $('plOp').innerHTML = '<option value="">All operators</option>' + b.operators.map(function(o){ return '<option value="'+esc(o.id)+'">'+esc(o.name)+'</option>'; }).join('');
+    $('plOp').classList.toggle('hidden', !has('prod.view'));
+    $('btnVerifyAll').classList.toggle('hidden', !has('prod.verify'));
+    renderTiles(); if (!stay) show('scrHome');
+  });
+}
+function fillSelect(id, items){ $(id).innerHTML = '<option value="">— choose —</option>' + items.map(function(i){ return '<option>'+esc(i)+'</option>'; }).join(''); }
+
+/* ---------- home ---------- */
+var ICO = {'home':'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>','dash':'<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>','truck':'<path d="M3 17V6h11v11"/><path d="M14 9h4l3 4v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>','gauge':'<path d="M12 14l4-4"/><path d="M3.5 18a9 9 0 1117 0"/>','clock':'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>','alert':'<path d="M12 3l9 16H3z"/><path d="M12 10v4"/><path d="M12 17h.01"/>','wrench':'<path d="M14.7 6.3a4 4 0 00-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 005.4-5.4l-2.5 2.5-2.5-.5-.5-2.5z"/>','cal':'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>','users':'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.5-5 6.5-5s5.7 1.5 6.5 5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.3 0 4 1.3 4.5 4"/>','receipt':'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>','file':'<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>','cash':'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 9v.01M18 15v.01"/>','bank':'<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18"/>','gift':'<rect x="3" y="8" width="18" height="13" rx="1"/><path d="M12 8v13M3 12h18"/><path d="M12 8c-2-4-6-4-6-1s6 1 6 1 6 2 6-1-4-3-6 1"/>','chart':'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>','user':'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>','list':'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>','logout':'<path d="M15 4h4v16h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/>','peso':'<path d="M7 21V3h6a4 4 0 010 8H7"/><path d="M4 7h14M4 10h14"/>','check':'<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>'};
+function ico(n){ return '<svg viewBox="0 0 24 24">' + (ICO[n]||'') + '</svg>'; }
+function navItems(){
+  return [
+    { g:'', label:has('dash.view')?'Dashboard':'Home', icon:'home', scr:has('dash.view')?'scrDash':'scrHome', on:true, go:function(){ show('scrHome'); } },
+    { g:'', label:'Performance', icon:'dash', scr:'scrPerf', on:has('dash.view'), go:function(){ openPerf(); }, sub:'Daily · MTD · YTD · Annual' },
+    { g:'Operations', label:'Shift logs', icon:'truck', scr:'scrProdList', on:has('prod.view')||has('prod.view_own'), go:function(){ show('scrProdList'); loadProd(); }, sub:has('prod.view')?'List, verify, void':'My logs' },
+    { g:'Operations', label:'Availability', icon:'gauge', scr:'scrAvail', on:has('prod.view'), go:openAvail, sub:'PA · MA · UA · EU' },
+    { g:'Operations', label:'Unlogged time', icon:'clock', scr:'scrGaps', on:has('prod.view'), go:openGaps, sub:'Standby or downtime?' },
+    { g:'Operations', label:'Downtime log', icon:'alert', scr:'scrDown', on:has('prod.view'), go:openDown, sub:'All downtime with causes' },
+    { g:'Maintenance', label:'Work orders', icon:'wrench', scr:'scrMaint', on:has('maint.view'), go:openMaint, sub:'MTTR, MTBF, cost' },
+    { g:'Maintenance', label:'PM schedule', icon:'cal', scr:'scrPM', on:has('maint.view'), go:openPM, sub:'Due soon / overdue' },
+    { g:'Maintenance', label:'Report breakdown', icon:'alert', scr:'scrWO', on:has('maint.report') && !has('maint.create'), go:function(){ openWO(); }, sub:'Unit stopped? Report it' },
+    { g:'Finance', label:'Expenses', icon:'receipt', scr:'scrExpList', on:has('expense.view'), go:function(){ show('scrExpList'); loadExpenses(); }, sub:'List, approve, void' },
+    { g:'Finance', label:'Billing', icon:'file', scr:'scrBill', on:has('bill.view'), go:openBilling, sub:'Invoices, payments, AR' },
+    { g:'Finance', label:'Cash advances', icon:'cash', scr:'scrAdv', on:has('adv.view'), go:openAdv, sub:'Liquidation' },
+    { g:'Finance', label:'Loans', icon:'bank', scr:'scrLoans', on:has('loans.view'), go:openLoans, sub:'Balances & payments' },
+    { g:'Finance', label:'Statements', icon:'chart', scr:'scrFS', on:has('fs.view'), go:openFS, sub:'Income, cash flow, balances' },
+    { g:'People', label:'Attendance', icon:'cal', scr:'scrAtt', on:has('att.view'), go:openAtt, sub:'Daily, per person' },
+    { g:'People', label:'Incentives', icon:'gift', scr:'scrInc', on:has('inc.view'), go:openInc, sub:'Per cutoff' },
+    { g:'Administration', label:'Users', icon:'user', scr:'scrUsers', on:has('users.manage'), go:function(){ show('scrUsers'); loadUsers(); }, sub:'Logins, roles, PINs' },
+    { g:'Administration', label:'Master lists', icon:'list', scr:'scrMasters', on:has('masters.manage'), go:openMasters, sub:'Units, rates, customers' }
+  ].filter(function(x){ return x.on; });
+}
+function ctaItems(){
+  return [
+    { label:'Shift log', on:has('prod.create')||has('prod.create_own'), go:function(){ openProdForm(); } },
+    { label:'Expense', on:has('expense.create'), go:function(){ openExpenseForm(); } },
+    { label:'Work order', on:has('maint.create'), go:function(){ openWO(); } },
+    { label:'Report a breakdown', on:has('maint.report') && !has('maint.create'), go:function(){ openWO(); } }
+  ].filter(function(x){ return x.on; });
+}
+function ctaClick(e){
+  var it = ctaItems();
+  if (it.length === 1) { it[0].go(); return; }
+  var m = $('ctaMenu');
+  if (!m.classList.contains('hidden')) { m.classList.add('hidden'); return; }
+  m.innerHTML = ''; it.forEach(function(x){ var d = document.createElement('div'); d.textContent = '+ ' + x.label; d.onclick = function(){ m.classList.add('hidden'); x.go(); }; m.appendChild(d); });
+  m.classList.remove('hidden');
+}
+function renderTiles(){
+  var items = navItems(), nav = $('nav'), g = null;
+  nav.innerHTML = '';
+  NAV_OF = { scrExpForm:'scrExpList', scrProdForm:'scrProdList', scrInv:'scrBill', scrWO: has('maint.create') ? 'scrMaint' : 'scrWO', scrHome: has('dash.view') ? 'scrDash' : 'scrHome' };
+  items.forEach(function(x){
+    if (x.g !== g) { g = x.g; if (g) { var h = document.createElement('div'); h.className = 'navg'; h.textContent = g; nav.appendChild(h); } }
+    var d = document.createElement('div'); d.className = 'navi'; d.dataset.scr = x.scr;
+    d.innerHTML = ico(x.icon) + '<span>' + esc(x.label) + '</span>'; d.onclick = x.go; nav.appendChild(d);
+  });
+  var c = ctaItems();
+  $('ctaBtn').classList.toggle('hidden', !c.length);
+  $('ctaBtn').textContent = c.length === 1 ? '+ New ' + c[0].label.toLowerCase() : '+ New entry';
+  // home cards for users without the dashboard (operators, mechanics)
+  $('tiles').innerHTML = '';
+  c.concat(items.filter(function(x){ return x.scr !== 'scrHome' && x.scr !== 'scrDash'; })).forEach(function(x){
+    var d = document.createElement('div'); d.className = 'stat'; d.style.cursor = 'pointer';
+    d.innerHTML = '<div class="ic">' + ico(x.icon || 'check') + '</div><div><div class="num" style="font-size:19px">' + (x.icon ? '' : '+ ') + esc(x.label) + '</div><div class="lb" style="font-size:13.5px">' + esc(x.sub || 'New entry') + '</div></div>';
+    d.onclick = x.go; $('tiles').appendChild(d);
+  });
+  $('topDate').textContent = new Date().toLocaleDateString('en-PH', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+  // section headings duplicate the page title: hide the static ones, and the old Home buttons
+  Array.prototype.forEach.call(document.querySelectorAll('main > section > .row:first-child > h2:not([id])'), function(h){ h.style.display = 'none'; });
+  Array.prototype.forEach.call(document.querySelectorAll('main button'), function(b){ if (b.textContent.trim() === '← Home') b.style.display = 'none'; });
+}
+
+/* ---------- expense form ---------- */
+var EF = ['expense_id','date','department','category','unit_no','advance_to','description','qty','uom',
+          'unit_price','amount','fees','vendor','payment_method','paid_from','ref_no','no_ref_reason','purchased_by','notes'];
+
+function openExpenseForm(rec){
+  rec = rec || {};
+  EF.forEach(function(k){ $('ef_'+k).value = rec[k] == null ? '' : rec[k]; });
+  if (!rec.expense_id) { $('ef_date').value = S.boot.today; $('ef_purchased_by').value = S.user.full_name; }
+  $('ef_date').max = S.boot.today;
+  $('efTitle').textContent = rec.expense_id ? 'Edit ' + rec.expense_id : 'New Expense';
+  msg('efMsg'); catChanged(); refChanged(); calcAmount(); show('scrExpForm');
+}
+function catChanged(){
+  var c = S.boot.categories.filter(function(x){ return x.name === $('ef_category').value; })[0];
+  $('unitReq').classList.toggle('hidden', !(c && c.needs_unit));
+  $('wrapAdv').classList.toggle('hidden', !(c && c.type === 'Advance'));
+}
+function refChanged(){ $('wrapNoRef').classList.toggle('hidden', $('ef_ref_no').value.trim() !== ''); }
+function num(v){ v = String(v||'').replace(/,/g,'').trim(); return v === '' ? null : Number(v); }
+function calcAmount(){
+  var q = num($('ef_qty').value), p = num($('ef_unit_price').value);
+  var auto = q > 0 && p > 0;
+  $('ef_amount').readOnly = auto;
+  if (auto) $('ef_amount').value = (Math.round(q * p * 100) / 100).toFixed(2);
+  $('amtHint').textContent = auto ? 'Auto: Qty × Price' : '';
+}
+function saveExpense(confirm){
+  msg('efMsg');
+  var d = {}; EF.forEach(function(k){ d[k] = $('ef_'+k).value; });
+  call('saveExpense', [S.token, d, confirm], function(res){
+    if (res.ok) {
+      msg('efMsg','ok', esc(res.message) + (d.expense_id ? '' : ' Form cleared for the next entry.'));
+      if (d.expense_id) { setTimeout(function(){ show('scrExpList'); loadExpenses(); }, 900); }
+      else { var keep = { date:d.date, department:d.department, payment_method:d.payment_method, paid_from:d.paid_from, purchased_by:d.purchased_by };
+             var m = $('efMsg').innerHTML; openExpenseForm(keep); $('efMsg').innerHTML = m; }
+    } else if (res.errors) {
+      msg('efMsg','err','Please fix:' + list(res.errors));
+    } else if (res.warnings) {
+      msg('efMsg','warn','Check before saving:' + list(res.warnings) +
+        '<br><button class="btn gold small" onclick="saveExpense(true)">It is correct — save anyway</button>');
+    }
+  }, function(m){ msg('efMsg','err',esc(m)); });
+}
+
+/* ---------- expense list ---------- */
+function loadExpenses(){
+  var f = { period:$('flPeriod').value, status:$('flStatus').value, search:$('flSearch').value, current: !S.elInit };
+  S.elInit = true;
+  call('listExpenses', [S.token, f], function(res){
+    S.rows = res.rows;
+    var cur = res.period != null ? res.period : $('flPeriod').value;
+    $('flPeriod').innerHTML = '<option value="">All periods</option>' + res.periods.map(function(p){ return '<option'+(p===cur?' selected':'')+'>'+esc(p)+'</option>'; }).join('');
+    $('elSummary').innerHTML = res.count + ' entries · Total (excl. void): <span class="total">₱ ' + peso(res.total) + '</span>' + (res.count > 200 ? ' · showing latest 200' : '');
+    $('elBody').innerHTML = res.rows.map(rowHtml).join('') || '<tr><td colspan="7" class="muted">No entries yet.</td></tr>';
+  }, function(m){ msg('elMsg','err',esc(m)); });
+}
+function rowHtml(r){
+  var st = r.void === true ? 'Void' : r.status;
+  var acts = '';
+  if (r.void !== true) {
+    var mine = r.created_by === S.user.username;
+    if (has('expense.edit_any') || (has('expense.edit_own') && mine && r.status !== 'Approved'))
+      acts += '<button class="btn ghost small" onclick="editExp(\''+esc(r.expense_id)+'\')">Edit</button> ';
+    if (has('expense.approve') && r.status !== 'Approved' && !mine)
+      acts += '<button class="btn small" onclick="act(\'approveExpense\',\''+esc(r.expense_id)+'\')">Approve</button> ';
+    if (has('expense.approve') && r.status === 'Submitted')
+      acts += '<button class="btn ghost small" onclick="act(\'returnExpense\',\''+esc(r.expense_id)+'\',true)">Return</button> ';
+    if (has('expense.void'))
+      acts += '<button class="btn ghost small" style="color:#b3261e;border-color:#b3261e" onclick="act(\'voidExpense\',\''+esc(r.expense_id)+'\',true)">Void</button>';
+  } else if (r.void === true && (S.user.role === 'Owner' || S.user.role === 'Board')) {
+    acts += '<button class="btn ghost small" style="color:#b3261e;border-color:#b3261e" onclick="delVoided(\'expenses\',\''+esc(r.expense_id)+'\',loadExpenses)">Delete</button>';
+  }
+  return '<tr class="'+(r.void===true?'void':'')+'"><td>'+esc(r.date)+'</td><td>'+esc(r.expense_id)+
+    (r.source==='test'?' <span class="muted">(test)</span>':'')+(r.source==='2026-import'?' <span class="muted">(2026)</span>':'')+'</td><td>'+esc(r.category)+
+    (r.unit_no?'<br><span class="muted">'+esc(r.unit_no)+'</span>':'')+'</td><td>'+esc(r.description)+
+    '<br><span class="muted">'+esc(r.vendor||'')+(r.ref_no?' · '+esc(r.ref_no):'')+'</span></td><td class="num">'+peso(r.amount)+
+    '</td><td><span class="pill '+st+'">'+st+'</span>'+(r.approved_by?'<br><span class="muted">'+esc(r.approved_by)+'</span>':'')+
+    '</td><td style="white-space:nowrap">'+acts+'</td></tr>';
+}
+function editExp(id){ var r = S.rows.filter(function(x){ return x.expense_id === id; })[0]; if (r) openExpenseForm(r); }
+function act(fn, id, needReason){
+  var reason = '';
+  if (needReason) { reason = prompt((fn==='voidExpense'?'Void':'Return')+' '+id+' — reason:'); if (reason === null) return; }
+  else if (!confirm('Approve '+id+'?')) return;
+  call(fn, [S.token, id, reason], function(res){ msg('elMsg','ok',esc(res.message)); loadExpenses(); },
+       function(m){ msg('elMsg','err',esc(m)); });
+}
+
+/* ---------- production ---------- */
+var PH = ['prod_id','date','shift','unit_no','customer_id','source_doc','remarks'];
+var LINES = [];   // activity lines currently in the form
+function typeOf(name){ return S.boot.activity_types.filter(function(a){ return a.name === name; })[0]; }
+function opName(id){ var o = S.boot.operators.filter(function(x){ return x.id === id; })[0]; return o ? o.name : id; }
+function isOp(){ return S.user.role === 'Operator'; }
+
+function openProdForm(rec){
+  rec = rec || {};
+  PH.forEach(function(k){ $('pf_'+k).value = rec[k] == null ? '' : rec[k]; });
+  if (!rec.prod_id) $('pf_date').value = S.boot.today;
+  if (!rec.customer_id && S.boot.customers.length === 1) $('pf_customer_id').value = S.boot.customers[0].id;
+  $('pf_date').max = S.boot.today;
+  LINES = (rec.lines || []).map(function(l){ return Object.assign({}, l); });
+  if (!LINES.length) LINES.push({ activity:'', operator_id: isOp() ? S.user.operator_id : '' });
+  $('pfTitle').textContent = rec.prod_id ? 'Edit ' + rec.prod_id : 'New Shift Log';
+  msg('pfMsg'); renderLines(); show('scrProdForm');
+}
+function addLine(){
+  readLines();
+  var last = LINES[LINES.length-1] || {};
+  LINES.push({ activity:'', operator_id: isOp() ? S.user.operator_id : (last.operator_id || ''),
+               smr_start: last.smr_end || '', time_start: last.time_end || '' });
+  renderLines();
+}
+function removeLine(i){ readLines(); LINES.splice(i,1); renderLines(); }
+function lineLocked(l){ return isOp() && l.act_id && l.operator_id !== S.user.operator_id; }
+
+function renderLines(){
+  var actOpts = S.boot.activity_types.map(function(a){ return a.name; });
+  $('pfLines').innerHTML = LINES.map(function(l, i){
+    if (lineLocked(l)) {
+      return '<div class="line ro"><div class="head">#'+(i+1)+' · '+esc(l.activity)+' · '+esc(opName(l.operator_id))+
+        ' <span class="muted">(entered by another operator)</span></div><div class="muted">'+
+        'SMR '+esc(l.smr_start)+' → '+esc(l.smr_end)+' · '+esc(l.time_start)+'–'+esc(l.time_end)+' ('+esc(hrsOf(l))+' h) '+(l.loads?esc(l.loads)+' loads ':'')+esc(l.task||'')+'</div></div>';
+    }
+    var ty = typeOf(l.activity) || {};
+    var sel = function(id, items, val, labels){ return '<select id="'+id+'" onchange="readLines();renderLines()"><option value="">— choose —</option>'+
+      items.map(function(x,j){ return '<option value="'+esc(x)+'"'+(x===val?' selected':'')+'>'+esc(labels?labels[j]:x)+'</option>'; }).join('')+'</select>'; };
+    var opIds = S.boot.operators.map(function(o){ return o.id; }), opNames = S.boot.operators.map(function(o){ return o.name; });
+    return '<div class="line"><div class="head">Activity #'+(i+1)+
+      (LINES.length>1?'<button class="btn ghost small" onclick="removeLine('+i+')">✕ Remove</button>':'')+'</div><div class="grid">'+
+      '<div><label>Activity <span class="req">*</span></label>'+sel('ln_activity_'+i, actOpts, l.activity)+'</div>'+
+      (isOp() ? '<div><label>Operator</label><input value="'+esc(opName(S.user.operator_id))+'" readonly></div>'
+              : '<div><label>Operator <span class="req">*</span></label>'+sel('ln_operator_id_'+i, opIds, l.operator_id, opNames)+'</div>')+
+      '<div><label>SMR Start <span class="req">*</span></label><input id="ln_smr_start_'+i+'" inputmode="decimal" value="'+esc(l.smr_start==null?'':l.smr_start)+'" oninput="readLines();lineHours('+i+');prodPreview()"></div>'+
+      '<div><label>SMR End <span class="req">*</span></label><input id="ln_smr_end_'+i+'" inputmode="decimal" value="'+esc(l.smr_end==null?'':l.smr_end)+'" oninput="readLines();lineHours('+i+');prodPreview()"></div>'+
+      '<div><label>Time Start <span class="req">*</span></label><input id="ln_time_start_'+i+'" type="time" value="'+esc(l.time_start||'')+'" oninput="readLines();lineHours('+i+');prodPreview()"></div>'+
+      '<div><label>Time End <span class="req">*</span></label><input id="ln_time_end_'+i+'" type="time" value="'+esc(l.time_end||'')+'" oninput="readLines();lineHours('+i+');prodPreview()"></div>'+
+      '<div><label>SMR hrs (computed)</label><input id="ln_smrh_'+i+'" readonly value="'+esc(smrHrs(l))+'"></div>'+
+      '<div><label>Actual hrs (computed)</label><input id="ln_clkh_'+i+'" readonly value="'+esc(clockHrs(l))+'"></div>'+
+      (ty.basis==='loads' ? '<div><label>Loads <span class="req">*</span></label><input id="ln_loads_'+i+'" inputmode="numeric" value="'+esc(l.loads==null?'':l.loads)+'" oninput="readLines();prodPreview()"></div>' : '<div></div>')+
+      (ty.doc === 'Trip Ticket' ? '<div><label>Trip ticket no(s).'+(isOp()?'':' <span class="req">*</span>')+'</label><input id="ln_doc_no_'+i+'" value="'+esc(l.doc_no||'')+'" placeholder="e.g. TT-101, TT-102"></div>' : '')+
+      '<div><label>Task / location</label><input id="ln_task_'+i+'" value="'+esc(l.task||'')+'" placeholder="e.g. road maintenance, Pit 2"></div>'+
+      '<div><label>Remarks'+(ty.needs_remark?' <span class="req">*</span>':'')+'</label><input id="ln_remarks_'+i+'" value="'+esc(l.remarks||'')+'"></div>'+
+      '</div></div>';
+  }).join('');
+  prodPreview();
+}
+function readLines(){
+  LINES.forEach(function(l, i){
+    if (lineLocked(l)) return;
+    ['activity','operator_id','smr_start','smr_end','time_start','time_end','loads','task','remarks','doc_no'].forEach(function(k){ var el = $('ln_'+k+'_'+i); if (el) l[k] = el.value; });
+    if (isOp()) l.operator_id = S.user.operator_id;
+    var ty = typeOf(l.activity);
+    if (ty && ty.basis === 'hours') l.loads = '';
+  });
+}
+function tmin(s){ var m = /^(\d{1,2}):(\d{2})/.exec(String(s||'')); return m ? Number(m[1])*60 + Number(m[2]) : null; }
+function smrHrs(l){ var a = num(l.smr_start), b = num(l.smr_end); return (a == null || b == null) ? '' : Math.round((b - a) * 100) / 100; }
+function clockHrs(l){ var x = tmin(l.time_start), y = tmin(l.time_end); if (x == null || y == null) return ''; if (y < x) y += 1440; return Math.round((y - x) / 60 * 100) / 100; }
+/** Billable / utilization hours: SMR for SMR-metered activities, clock for Standby/Breakdown */
+function hrsOf(l){ var ty = typeOf(l.activity) || {}; return ty.meter === 'Clock' ? clockHrs(l) : smrHrs(l); }
+function lineHours(i){
+  var s1 = smrHrs(LINES[i]), c1 = clockHrs(LINES[i]);
+  if ($('ln_smrh_'+i)) $('ln_smrh_'+i).value = s1;
+  if ($('ln_clkh_'+i)) { $('ln_clkh_'+i).value = c1; $('ln_clkh_'+i).style.color = (s1 !== '' && c1 !== '' && s1 > c1 + 0.1) ? '#b3261e' : ''; }
+}
+/** Same rule as the server: most specific rate wins (customer+class > customer > class > general). */
+function ratesFor(unit, cust){
+  var cls = S.boot.unit_classes[unit] || '', best = {}, d = $('pf_date').value || S.boot.today;
+  S.boot.all_rates.forEach(function(r){
+    if (r.from > d || (r.cls && r.cls !== cls) || (r.cust && r.cust !== cust)) return;
+    var sc = (r.cust?2:0) + (r.cls?1:0), b = best[r.k];
+    if (!b || sc > b.sc || (sc === b.sc && r.from > b.from)) best[r.k] = { v:r.v, sc:sc, from:r.from };
+  });
+  var out = {}; Object.keys(best).forEach(function(k){ out[k] = best[k].v; }); return out;
+}
+function prodPreview(){
+  if ($('srcReq')) $('srcReq').classList.toggle('hidden', isOp() || !LINES.some(function(l){ var t = typeOf(l.activity); return t && t.doc === 'EUR'; }));
+  var r = ratesFor($('pf_unit_no').value, $('pf_customer_id').value), sumH = 0, rev = 0, starts = [], ends = [];
+  LINES.forEach(function(l){
+    var ty = typeOf(l.activity) || {}, h = Number(hrsOf(l)) || 0, ld = num(l.loads) || 0;
+    sumH += h;
+    if (num(l.smr_start) != null) starts.push(num(l.smr_start));
+    if (num(l.smr_end) != null) ends.push(num(l.smr_end));
+    if (ty.rate_key) rev += (ty.basis==='hours' ? h : ld) * (ty.factor_key ? (r[ty.factor_key]||0) : 1) * (r[ty.rate_key]||0);
+  });
+  sumH = Math.round(sumH*100)/100;
+  var span = starts.length && ends.length ? 'Shift SMR: <b>'+Math.min.apply(null,starts)+' → '+Math.max.apply(null,ends)+'</b> · ' : '';
+  $('pfPreview').innerHTML = span + 'Activity hours: <b>'+sumH+'</b> · Estimated revenue: <b>₱ '+peso(rev)+'</b>';
+}
+function saveProd(confirm){
+  msg('pfMsg'); readLines();
+  var d = {}; PH.forEach(function(k){ d[k] = $('pf_'+k).value; });
+  d.lines = LINES.filter(function(l){ return !lineLocked(l); }).map(function(l){
+    return { act_id:l.act_id||'', activity:l.activity, operator_id:l.operator_id, smr_start:l.smr_start, smr_end:l.smr_end, time_start:l.time_start, time_end:l.time_end, loads:l.loads, task:l.task, remarks:l.remarks, doc_no:l.doc_no||'' }; });
+  call('saveProduction', [S.token, d, confirm], function(res){
+    if (res.ok) {
+      if (d.prod_id) { msg('pfMsg','ok',esc(res.message)); setTimeout(function(){ show('scrProdList'); loadProd(); }, 900); }
+      else { openProdForm({ date:d.date, shift:d.shift }); msg('pfMsg','ok',esc(res.message)+' Form cleared for the next unit.'); }
+    } else if (res.errors) {
+      msg('pfMsg','err','Please fix:' + list(res.errors) +
+        (res.clash_id ? '<br><button class="btn gold small" onclick="openLog(\''+esc(res.clash_id)+'\')">Open '+esc(res.clash_id)+'</button>' : ''));
+    } else if (res.warnings) msg('pfMsg','warn','Check before saving:' + list(res.warnings) +
+        '<br><button class="btn gold small" onclick="saveProd(true)">It is correct — save anyway</button>');
+  }, function(m){ msg('pfMsg','err',esc(m)); });
+}
+function openLog(id){ call('getProduction', [S.token, id], function(r){ openProdForm(r); }, function(m){ msg('pfMsg','err',esc(m)); }); }
+
+function loadProd(){
+  var f = { period:$('plPeriod').value, unit:$('plUnit').value, operator:$('plOp').value, status:$('plStatus').value, current: !S.plInit };
+  S.plInit = true;
+  call('listProduction', [S.token, f], function(res){
+    S.prows = res.rows;
+    var cur = res.period != null ? res.period : $('plPeriod').value, t = res.totals;
+    $('plPeriod').innerHTML = '<option value="">All periods</option>' + res.periods.map(function(p){ return '<option'+(p===cur?' selected':'')+'>'+esc(p)+'</option>'; }).join('');
+    $('plSummary').innerHTML = res.count+' logs · SMR hrs <b>'+t.smr+'</b> · Actual hrs <b>'+t.clock+'</b> · Productive <b>'+t.productive+'</b> · Standby <b>'+t.standby+
+      '</b> · Downtime <b>'+t.breakdown+'</b> · Loads <b>'+t.loads+'</b> · Revenue (excl. void) <span class="total">₱ '+peso(t.revenue)+'</span>';
+    $('plAll').checked = false;
+    $('plBody').innerHTML = res.rows.map(prodRow).join('') || '<tr><td colspan="7" class="muted">No logs yet.</td></tr>';
+  }, function(m){ msg('plMsg','err',esc(m)); });
+}
+function prodRow(r){
+  var st = r.void === true ? 'Void' : r.status, mine = r.created_by === S.user.username, acts = '';
+  var canSel = has('prod.verify') && r.void !== true && r.status !== 'Verified' && !mine;
+  if (r.void !== true) {
+    if (has('prod.edit_any') || ((has('prod.edit_unverified') || isOp()) && r.status !== 'Verified'))
+      acts += '<button class="btn ghost small" onclick="editProd(\''+esc(r.prod_id)+'\')">Edit</button> ';
+    if (has('prod.void'))
+      acts += '<button class="btn ghost small" style="color:#b3261e;border-color:#b3261e" onclick="voidProd(\''+esc(r.prod_id)+'\')">Void</button>';
+  } else if (r.void === true && (S.user.role === 'Owner' || S.user.role === 'Board')) {
+    acts += '<button class="btn ghost small" style="color:#b3261e;border-color:#b3261e" onclick="delVoided(\'shift_logs\',\''+esc(r.prod_id)+'\',function(){ loadProd && loadProd(); })">Delete</button>';
+  }
+  var lines = r.lines.map(function(l){
+    return '<div>'+esc(l.activity)+' · SMR '+esc(l.smr_start)+'→'+esc(l.smr_end)+' ('+esc(l.smr_hrs)+' h) · 🕒 '+esc(l.time_start)+'–'+esc(l.time_end)+' ('+esc(l.clock_hrs)+' h)'+(l.loads?' · '+esc(l.loads)+' loads':'')+(l.doc_no?' · TT '+esc(l.doc_no):'')+
+      ' <span class="muted">'+esc(l.operator_name)+(l.task?' · '+esc(l.task):'')+'</span></div>'; }).join('');
+  var pill = st === 'Verified' ? 'Approved' : st;
+  return '<tr class="'+(r.void===true?'void':'')+'"><td>'+(canSel?'<input type="checkbox" class="plChk" style="width:auto" value="'+esc(r.prod_id)+'">':'')+
+    '</td><td>'+esc(r.date)+'<br><b>'+esc(r.unit_no)+'</b> · '+esc(r.shift)+'<br><span class="muted">'+esc(r.prod_id)+(r.source==='test'?' (test)':'')+(r.source_doc?' · EUR '+esc(r.source_doc):'')+'<br>by '+esc(r.created_by)+'</span></td>'+
+    '<td class="num">'+esc(r.smr_hrs)+'</td><td class="acts">'+lines+(r.remarks?'<div class="muted">'+esc(r.remarks)+'</div>':'')+'</td>'+
+    '<td class="num">'+peso(r.revenue)+'</td><td><span class="pill '+pill+'">'+st+'</span>'+(r.verified_by?'<br><span class="muted">'+esc(r.verified_by)+'</span>':'')+
+    '</td><td style="white-space:nowrap">'+acts+'</td></tr>';
+}
+function editProd(id){ var r = S.prows.filter(function(x){ return x.prod_id === id; })[0]; if (r) openProdForm(r); }
+function toggleAll(cb){ Array.prototype.forEach.call(document.querySelectorAll('.plChk'), function(c){ c.checked = cb.checked; }); }
+function verifySelected(){
+  var ids = Array.prototype.map.call(document.querySelectorAll('.plChk:checked'), function(c){ return c.value; });
+  if (!ids.length) return msg('plMsg','warn','Tick the logs to verify first.');
+  if (!confirm('Verify ' + ids.length + ' log(s)? Check them against the trip tickets first.')) return;
+  call('verifyProduction', [S.token, ids], function(res){ msg('plMsg','ok',esc(res.message)); loadProd(); }, function(m){ msg('plMsg','err',esc(m)); });
+}
+function voidProd(id){
+  var reason = prompt('Void ' + id + ' — reason:'); if (reason === null) return;
+  call('voidProduction', [S.token, id, reason], function(res){ msg('plMsg','ok',esc(res.message)); loadProd(); }, function(m){ msg('plMsg','err',esc(m)); });
+}
+
+/* ---------- availability & gaps ---------- */
+function unitOpts(id){ $(id).innerHTML = '<option value="">All units</option>' + S.boot.units.map(function(u){ return '<option>'+esc(u)+'</option>'; }).join(''); }
+function addDaysStr(d, n){ var x = new Date(d + 'T00:00:00'); x.setDate(x.getDate() + n); return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2); }
+function pctCell(v){ return '<td class="num">'+(v == null ? '—' : v.toFixed(1))+'</td>'; }
+function openAvail(){
+  show('scrAvail');
+  if (!$('avFrom').value) { $('avTo').value = addDaysStr(S.boot.today, -1); $('avFrom').value = S.boot.today.slice(0,8) + '01'; }
+  if ($('avFrom').value > $('avTo').value) $('avFrom').value = $('avTo').value;
+  if (!$('avUnit').options.length) unitOpts('avUnit');
+  loadAvail();
+}
+function loadAvail(){
+  msg('avMsg');
+  call('availabilityReport', [S.token, { from:$('avFrom').value, to:$('avTo').value, unit:$('avUnit').value }], function(r){
+    $('avNote').innerHTML = r.closed_days + ' closed day(s), each ' + r.day_start + ' → ' + r.day_start + '.' +
+      (r.open_days ? ' ' + r.open_days + ' day(s) not closed yet are excluded.' : '') +
+      (r.before_start ? ' ' + r.before_start + ' day(s) before ' + esc(r.gap_start) + ' are excluded (no clock times in 2026 history).' : '') +
+      (r.fleet.pending ? ' <b style="color:#b26a00">' + r.fleet.pending + ' h unverified — metrics are incomplete until verified.</b>' : '');
+    var row = function(x, bold){ var s = bold ? ' style="font-weight:700;border-top:2px solid #1F3864"' : '';
+      return '<tr'+s+'><td>'+esc(x.unit_no)+'</td><td class="num">'+(bold?'':x.days)+'</td><td class="num">'+x.calendar+'</td><td class="num">'+x.working+
+        '</td><td class="num">'+x.standby+'</td><td class="num">'+x.repair+'</td><td class="num">'+(x.pending?'<b style="color:#b26a00">'+x.pending+'</b>':'0')+'</td>'+
+        pctCell(x.PA)+pctCell(x.MA)+pctCell(x.UA)+pctCell(x.EU)+pctCell(x.coverage)+'</tr>'; };
+    $('avBody').innerHTML = r.rows.map(function(x){ return row(x); }).join('') + row(r.fleet, true);
+  }, function(m){ msg('avMsg','err',esc(m)); });
+}
+function openGaps(){
+  show('scrGaps');
+  if (!$('gpFrom').value) { $('gpTo').value = S.boot.today; $('gpFrom').value = addDaysStr(S.boot.today, -31); }
+  if (!$('gpUnit').options.length) unitOpts('gpUnit');
+  var grp = function(lbl, f){ var x = S.boot.activity_types.filter(f); return x.length ? '<optgroup label="'+lbl+'">' + x.map(function(a){ return '<option>'+esc(a.name)+'</option>'; }).join('') + '</optgroup>' : ''; };
+  $('gpClass').innerHTML = '<option value="">— Standby or Downtime? —</option>' +
+    grp('STANDBY (available, not working)', function(a){ return a.cls === 'Standby'; }) +
+    grp('DOWNTIME (not available — cause required)', function(a){ return a.cls === 'Downtime' || a.cls === 'Breakdown'; });
+  $('gpOwner').classList.toggle('hidden', !has('gaps.approve'));
+  loadGaps();
+}
+function loadGaps(){
+  call('listGaps', [S.token, { status:$('gpStatus').value, from:$('gpFrom').value, to:$('gpTo').value, unit:$('gpUnit').value }], function(r){
+    $('gpSummary').innerHTML = r.count + ' gap(s) · <b>' + r.hours + ' h</b>' + (r.count > 500 ? ' · showing first 500' : '');
+    var own = has('gaps.approve');
+    $('gpBody').innerHTML = r.rows.map(function(g){
+      var st = g.void === true ? 'Void' : g.status === 'Approved' ? 'Verified' : 'Unverified', pill = st === 'Verified' ? 'Approved' : st === 'Unverified' ? 'Returned' : st;
+      var dn = g.status === 'Approved' && S.boot.activity_types.some(function(a){ return a.name === g.classification && (a.cls === 'Downtime' || a.cls === 'Breakdown'); });
+      return '<tr class="'+(g.void===true?'void':'')+'"><td>'+(own && g.void!==true ? '<input type="checkbox" class="gpChk" style="width:auto" value="'+esc(g.gap_id)+'">' : '')+
+        '</td><td>'+esc(g.date)+'<br><span class="muted">'+esc(g.gap_id)+'</span></td><td>'+esc(g.unit_no)+'</td><td>'+esc(g.time_start)+' – '+esc(g.time_end)+
+        '</td><td class="num">'+esc(g.hours)+'</td><td><span class="pill '+pill+'">'+st+'</span></td><td>'+(g.status==='Approved'?esc(g.classification)+'<br><span class="muted">'+(dn?'Downtime':'Standby')+'</span>':'<span class="muted">Standby or downtime?</span>')+
+        '</td><td class="muted">'+esc(g.remarks||'')+(g.approved_by?'<br>'+esc(g.approved_by):'')+(g.void_reason?'<br>'+esc(g.void_reason):'')+'</td></tr>';
+    }).join('') || '<tr><td colspan="8" class="muted">No gaps in this range.</td></tr>';
+  }, function(m){ msg('gpMsg','err',esc(m)); });
+}
+function selGaps(){ return Array.prototype.map.call(document.querySelectorAll('.gpChk:checked'), function(c){ return c.value; }); }
+function approveSel(){
+  var ids = selGaps(); if (!ids.length) return msg('gpMsg','warn','Tick the gaps first.');
+  if (!$('gpClass').value) return msg('gpMsg','warn','Choose whether the selected gaps were Standby or Downtime.');
+  if (!confirm('Verify ' + ids.length + ' gap(s) as ' + $('gpClass').value + '?')) return;
+  call('approveGaps', [S.token, ids, $('gpClass').value, $('gpRemarks').value], function(r){ msg('gpMsg','ok',esc(r.message)); $('gpRemarks').value=''; loadGaps(); },
+       function(m){ msg('gpMsg','err',esc(m)); });
+}
+function reopenSel(){
+  var ids = selGaps(); if (!ids.length) return msg('gpMsg','warn','Tick the gaps first.');
+  call('reopenGaps', [S.token, ids], function(r){ msg('gpMsg','ok',esc(r.message)); loadGaps(); }, function(m){ msg('gpMsg','err',esc(m)); });
+}
+function rebuildRange(){
+  if (!confirm('Rebuild gaps from ' + $('gpFrom').value + ' to ' + $('gpTo').value + '? Changed gaps are replaced; approved gaps that still match are kept.')) return;
+  call('rebuildGaps', [S.token, $('gpFrom').value, $('gpTo').value], function(r){ msg('gpMsg','ok',esc(r.message)); loadGaps(); }, function(m){ msg('gpMsg','err',esc(m)); });
+}
+
+function openDown(){
+  show('scrDown');
+  if (!$('dnFrom').value) { $('dnTo').value = S.boot.today; $('dnFrom').value = S.boot.today.slice(0,8) + '01'; }
+  if (!$('dnUnit').options.length) unitOpts('dnUnit');
+  loadDown();
+}
+function loadDown(){
+  msg('dnMsg');
+  call('listDowntime', [S.token, { from:$('dnFrom').value, to:$('dnTo').value, unit:$('dnUnit').value }], function(r){
+    var bu = Object.keys(r.by_unit).map(function(k){ return esc(k)+' '+r.by_unit[k]+' h'; }).join(' · ');
+    var bt = Object.keys(r.by_type).map(function(k){ return esc(k)+' '+r.by_type[k]+' h'; }).join(' · ');
+    $('dnSummary').innerHTML = r.events.length + ' downtime event(s) · <span class="total">' + r.total + ' h</span>' +
+      (bu ? '<br>By unit: ' + bu : '') + (bt ? '<br>By type: ' + bt : '');
+    $('dnBody').innerHTML = r.events.map(function(e){
+      return '<tr><td>'+esc(e.date)+'</td><td>'+esc(e.unit_no)+'</td><td>'+esc(e.time_start)+' – '+esc(e.time_end)+'</td><td class="num">'+e.hours+
+        '</td><td>'+esc(e.type)+'</td><td>'+esc(e.cause||'')+'</td><td class="muted">'+esc(e.source)+'<br>'+esc(e.by||'')+'</td><td>'+esc(e.status)+'</td><td>'+
+        (e.wo_id ? esc(e.wo_id)+'<br><span class="muted">'+esc(e.wo_status)+'</span>' : '<b style="color:#b3261e">No WO</b>')+'</td></tr>';
+    }).join('') || '<tr><td colspan="9" class="muted">No downtime recorded in this range.</td></tr>';
+    $('dnPossible').innerHTML = (r.no_wo ? '<div class="msg err" style="margin-top:12px"><b>' + r.no_wo + ' downtime event(s), ' + r.no_wo_hours +
+      ' h, have no work order.</b> Create a work order covering that downtime window.' + (has('maint.create') ? ' <button class="btn small" onclick="openWO()">+ New work order</button>' : '') + '</div>' : '') +
+      (r.possible.length ? '<div class="msg warn" style="margin-top:12px"><b>' + r.possible.length + ' unverified gap(s), ' + r.possible_hours +
+      ' h</b>, may include downtime that is not yet recorded. ' + (has('gaps.approve') ? '<button class="btn gold small" onclick="openGaps()">Verify now</button>' : 'The Owner must verify them.') + '</div>' : '');
+  }, function(m){ msg('dnMsg','err',esc(m)); });
+}
+
+/* ---------- maintenance ---------- */
+var WF = ['wo_id','unit_no','wo_type','system','priority','job_card_no','status','reported_at','reported_by','problem','down_start','down_end',
+          'smr_at_service','pm_plan_id','action_taken','mechanics','labor_hrs','parts_used','expense_ids','external_cost'];
+var WO_BACK = 'scrMaint';
+function toDTL(v){ v = String(v || ''); if (!v) return ''; v = v.replace(' ', 'T'); return v.length === 10 ? v + 'T00:00' : v.slice(0,16); }
+function isReporter(){ return has('maint.report') && !has('maint.create'); }
+function openMaint(){
+  show('scrMaint');
+  var L = S.boot.wo_lists;
+  if (!$('woType').options.length) {
+    $('woType').innerHTML = '<option value="">All types</option>' + L.types.map(function(x){ return '<option>'+esc(x)+'</option>'; }).join('');
+    $('woStatus').insertAdjacentHTML('beforeend', L.status.map(function(x){ return '<option>'+esc(x)+'</option>'; }).join('') + '<option value="Void">Void</option>');
+    unitOpts('woUnit'); $('woFrom').value = S.boot.today.slice(0,8) + '01'; $('woTo').value = S.boot.today;
+  }
+  loadWOs();
+}
+function loadWOs(){
+  var f = { status:$('woStatus').value, type:$('woType').value, unit:$('woUnit').value, from:$('woFrom').value, to:$('woTo').value };
+  call('listWorkOrders', [S.token, f], function(r){
+    S.wos = r.rows;
+    $('woBody').innerHTML = r.rows.map(function(w){
+      var st = w.void === true ? 'Void' : w.status;
+      var pill = st === 'Completed' ? 'Approved' : st === 'Cancelled' || st === 'Void' ? 'Void' : st === 'Waiting Parts' ? 'Returned' : 'Submitted';
+      var hrs = w.down_hrs !== '' ? w.down_hrs : (w.down_hrs_so_far ? '<span style="color:#b3261e">'+w.down_hrs_so_far+' (still down)</span>' : '—');
+      return '<tr class="'+(w.void===true?'void':'')+'"><td><b>'+esc(w.wo_id)+'</b><br>'+esc(w.unit_no)+(w.job_card_no?'<br><span class="muted">JC '+esc(w.job_card_no)+'</span>':'')+'<br><span class="muted">by '+esc(w.created_by)+'</span></td><td>'+esc(w.wo_type)+'<br><span class="muted">'+esc(w.system)+' · '+esc(w.priority)+'</span></td>'+
+        '<td>'+esc(w.problem)+(w.action_taken?'<br><span class="muted">→ '+esc(w.action_taken)+'</span>':'')+'</td><td class="muted">'+esc(w.down_start||'—')+'<br>'+esc(w.down_end||'')+'</td>'+
+        '<td class="num">'+hrs+'</td><td class="num">'+(w.cost?peso(w.cost):'—')+'</td><td><span class="pill '+pill+'">'+esc(st)+'</span></td>'+
+        '<td style="white-space:nowrap">'+(w.void!==true && (has('maint.edit_any') || (has('maint.create') && w.status!=='Completed' && w.status!=='Cancelled')) ? '<button class="btn ghost small" onclick="editWO(\''+esc(w.wo_id)+'\')">Edit</button> ' : '')+
+        (w.void!==true && has('maint.void') ? '<button class="btn ghost small" style="color:#b3261e;border-color:#b3261e" onclick="voidWO(\''+esc(w.wo_id)+'\')">Void</button>' : '')+'</td></tr>';
+    }).join('') || '<tr><td colspan="8" class="muted">No work orders.</td></tr>';
+  }, function(m){ msg('woMsg','err',esc(m)); });
+  call('maintenanceSummary', [S.token, { from:$('woFrom').value, to:$('woTo').value, unit:$('woUnit').value }], function(r){
+    if (!r.rows.length) { $('woSummary').innerHTML = ''; return; }
+    var cell = function(v){ return '<td class="num">'+(v == null ? '—' : v)+'</td>'; };
+    $('woSummary').innerHTML = '<div class="scroll" style="margin:10px 0"><table><thead><tr><th>Unit</th><th class="num">WOs</th><th class="num">Open</th><th class="num">Breakdowns</th>'+
+      '<th class="num">Downtime h</th><th class="num">MTTR h</th><th class="num">MTBF h</th><th class="num">Cost ₱</th></tr></thead><tbody>' +
+      r.rows.map(function(u){ return '<tr><td>'+esc(u.unit_no)+'</td>'+cell(u.wos)+cell(u.open)+cell(u.breakdowns)+cell(u.down_hrs)+cell(u.mttr)+cell(u.mtbf)+'<td class="num">'+peso(u.cost)+'</td></tr>'; }).join('') +
+      '</tbody></table></div><p class="muted">By system: ' + r.systems.map(function(x){ return esc(x.system)+' '+x.down_hrs+' h'; }).join(' · ') +
+      '. MTTR = repair hours ÷ completed breakdowns. MTBF = working hours (Availability) ÷ breakdowns.</p>';
+  });
+}
+function fillWOSelects(){
+  var L = S.boot.wo_lists;
+  fillSelect('wf_unit_no', S.boot.units); fillSelect('wf_wo_type', L.types); fillSelect('wf_system', L.systems);
+  fillSelect('wf_priority', L.priority); fillSelect('wf_status', L.status);
+}
+function pmOpts(){
+  var u = $('wf_unit_no').value, cur = $('wf_pm_plan_id').value;
+  $('wf_pm_plan_id').innerHTML = '<option value="">— choose —</option>' + S.boot.pm_plans.filter(function(p){ return p.unit === u; })
+    .map(function(p){ return '<option value="'+esc(p.id)+'"'+(p.id===cur?' selected':'')+'>'+esc(p.service)+' ('+esc(p.id)+')</option>'; }).join('');
+}
+function woTypeChanged(){ $('wrapPM').classList.toggle('hidden', $('wf_wo_type').value !== 'Preventive (PM)'); }
+function woHrs(){
+  var a = $('wf_down_start').value, b = $('wf_down_end').value;
+  $('wfHrs').value = a && b ? Math.round((new Date(b) - new Date(a)) / 36000) / 100 : (a ? 'still down' : '');
+}
+function openWO(rec){
+  rec = rec || {};
+  WO_BACK = document.querySelector('section:not(.hidden)') ? document.querySelector('section:not(.hidden)').id : 'scrHome';
+  if (WO_BACK === 'scrWO' || WO_BACK === 'scrLogin') WO_BACK = 'scrMaint';
+  fillWOSelects();
+  WF.forEach(function(k){ var el = $('wf_'+k); if (el) el.value = rec[k] == null ? '' : (el.type === 'datetime-local' ? toDTL(rec[k]) : rec[k]); });
+  if (!rec.wo_id) { $('wf_status').value = 'Open'; $('wf_priority').value = 'High'; $('wf_reported_at').value = S.boot.now_dt; $('wf_reported_by').value = S.user.full_name; }
+  pmOpts(); if (rec.pm_plan_id) $('wf_pm_plan_id').value = rec.pm_plan_id;
+  var rp = isReporter();
+  $('jcReq').classList.toggle('hidden', S.user.role === 'Mechanic');
+  Array.prototype.forEach.call(document.querySelectorAll('#scrWO .wfFull'), function(el){ el.classList.toggle('hidden', rp); });
+  if (!rp) woTypeChanged(); else $('wf_wo_type').value = 'Breakdown';
+  $('wf_reported_at').max = S.boot.now_dt; $('wf_down_start').max = S.boot.now_dt; $('wf_down_end').max = S.boot.now_dt;
+  $('wfTitle').textContent = rec.wo_id ? 'Edit ' + rec.wo_id : (rp ? 'Report a Breakdown' : 'New Work Order');
+  $('wfNote').textContent = rp ? 'The mechanic will complete the work order. Enter when the unit stopped.' :
+    'Completed needs: downtime end, action taken, mechanic(s). A completed PM also needs the SMR at service and resets its PM plan.';
+  woHrs(); msg('wfMsg'); show('scrWO');
+}
+function backFromWO(){ if (WO_BACK === 'scrMaint') openMaint(); else if (WO_BACK === 'scrDown') openDown(); else show(WO_BACK); }
+function editWO(id){ var w = S.wos.filter(function(x){ return x.wo_id === id; })[0]; if (w) openWO(w); }
+function saveWO(confirm){
+  msg('wfMsg');
+  var d = {}; WF.forEach(function(k){ var el = $('wf_'+k); if (el) d[k] = el.value; });
+  call('saveWorkOrder', [S.token, d, confirm], function(res){
+    if (res.ok) { msg('wfMsg','ok',esc(res.message)); setTimeout(function(){ if (isReporter()) show('scrHome'); else openMaint(); }, 1000); }
+    else if (res.errors) msg('wfMsg','err','Please fix:' + list(res.errors));
+    else if (res.warnings) msg('wfMsg','warn','Check before saving:' + list(res.warnings) + '<br><button class="btn gold small" onclick="saveWO(true)">It is correct — save anyway</button>');
+  }, function(m){ msg('wfMsg','err',esc(m)); });
+}
+function voidWO(id){
+  var reason = prompt('Void ' + id + ' — reason:'); if (reason === null) return;
+  call('voidWorkOrder', [S.token, id, reason], function(r){ msg('woMsg','ok',esc(r.message)); loadWOs(); }, function(m){ msg('woMsg','err',esc(m)); });
+}
+function openPM(){
+  show('scrPM');
+  call('pmStatus', [S.token], function(r){
+    $('pmNote').innerHTML = 'Current SMR = highest SMR End in the shift logs. "Due soon" = within ' + r.warn + ' SMR hours. Add or change plans in Master Lists → PM plans (Owner).';
+    $('pmBody').innerHTML = r.rows.map(function(p){
+      var pill = p.state === 'Overdue' ? 'Void' : p.state === 'Due soon' ? 'Returned' : p.state === 'OK' ? 'Approved' : 'Submitted';
+      return '<tr><td>'+esc(p.unit_no)+'</td><td>'+esc(p.service)+'</td><td class="num">'+esc(p.interval)+'</td><td class="num">'+esc(p.last_done_smr)+
+        '<br><span class="muted">'+esc(p.last_done_date||'')+'</span></td><td class="num">'+esc(p.due_smr)+'</td><td class="num">'+esc(p.current_smr)+'</td><td class="num">'+
+        (p.hours_left == null ? '—' : p.hours_left)+'</td><td><span class="pill '+pill+'">'+esc(p.state)+'</span></td><td>'+
+        (has('maint.create') && p.state !== 'OK' ? '<button class="btn ghost small" onclick="pmWO(\''+esc(p.plan_id)+'\',\''+esc(p.unit_no)+'\',\''+esc(p.service)+'\')">Create WO</button>' : '')+'</td></tr>';
+    }).join('') || '<tr><td colspan="9" class="muted">No PM plans yet. The Owner adds them in Master Lists → PM plans.</td></tr>';
+  });
+}
+function pmWO(planId, unit, service){
+  openWO({ unit_no:unit, wo_type:'Preventive (PM)', system:'Lubrication', priority:'Medium', problem:service + ' preventive maintenance' });
+  pmOpts(); $('wf_pm_plan_id').value = planId; woTypeChanged();
+}
+
+/* ---------- billing ---------- */
+var INV = null;
+function openBilling(){
+  show('scrBill');
+  $('prepBox').classList.toggle('hidden', !has('bill.prepare'));
+  $('bpCust').innerHTML = S.boot.customers.map(function(c){ return '<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>'; }).join('');
+  $('bpCust').classList.toggle('hidden', S.boot.customers.length <= 1);
+  loadBills();
+  call('arAging', [S.token], function(a){
+    var b = a.buckets, cell = function(l, v, red){ return '<div class="tile" style="cursor:default'+(red&&v?';border-left-color:#b3261e':'')+'">'+l+'<small style="font-size:16px;color:#1d2433">₱ '+peso(v)+'</small></div>'; };
+    $('arBox').innerHTML = '<div class="tiles" style="margin-bottom:14px">' + cell('Receivable (total)', a.total) + cell('Not yet due', b.current) +
+      cell('1–30 days overdue', b.d1_30, 1) + cell('31–60 days', b.d31_60, 1) + cell('61–90 days', b.d61_90, 1) + cell('Over 90 days', b.d90, 1) + '</div>';
+  });
+}
+function loadBills(){
+  call('listInvoices', [S.token, { status:$('blStatus').value }], function(r){
+    var cur = $('bpPeriod').value;
+    $('bpPeriod').innerHTML = r.periods.map(function(p){ return '<option'+(p===cur?' selected':'')+'>'+esc(p)+'</option>'; }).join('') || '<option value="">No logs yet</option>';
+    $('blBody').innerHTML = r.rows.map(function(i){
+      var pill = i.pay_status === 'Paid' ? 'Approved' : i.pay_status === 'Void' ? 'Void' : i.pay_status === 'Draft' ? 'Submitted' : 'Returned';
+      return '<tr class="'+(i.void===true?'void':'')+'"><td>'+esc(i.period_key)+'<br><span class="muted">'+esc(i.period_label)+'</span></td><td>'+(i.invoice_no?'<b>'+esc(i.invoice_no)+'</b>':'<span class="muted">draft</span>')+
+        '<br><span class="muted">'+esc(i.invoice_id)+'</span></td><td>'+esc(i.customer_name)+'</td><td class="num">'+peso(i.net)+'</td><td class="num">'+peso(i.vat)+'</td><td class="num">'+peso(i.wht)+
+        '</td><td class="num"><b>'+peso(i.net_receivable)+'</b></td><td class="num">'+peso(i.paid)+'</td><td class="num">'+(i.balance==null?'—':peso(i.balance))+'</td><td><span class="pill '+pill+'">'+esc(i.pay_status)+'</span>'+
+        (i.days_overdue?'<br><span style="color:#b3261e;font-size:12px">'+i.days_overdue+' days overdue</span>':'')+(i.due_date?'<br><span class="muted">due '+esc(String(i.due_date).slice(0,10))+'</span>':'')+
+        '</td><td><button class="btn ghost small" onclick="openInv(\''+esc(i.invoice_id)+'\')">Open</button></td></tr>';
+    }).join('') || '<tr><td colspan="11" class="muted">No invoices yet.</td></tr>';
+  }, function(m){ msg('blMsg','err',esc(m)); });
+}
+function prepareBill(){
+  if (!$('bpPeriod').value) return;
+  if (!confirm('Prepare billing for cutoff ' + $('bpPeriod').value + '?')) return;
+  call('prepareInvoice', [S.token, $('bpCust').value, $('bpPeriod').value], function(r){ msg('blMsg','ok',esc(r.message)); openInv(r.id); },
+       function(m){ msg('blMsg','err',esc(m)); });
+}
+function openInv(id){
+  call('getInvoice', [S.token, id], function(v){
+    INV = v; show('scrInv'); msg('ivMsg');
+    var draft = v.status === 'Draft' && v.void !== true, canEdit = draft && has('bill.prepare');
+    $('ivTitle').textContent = (v.invoice_no ? 'Invoice ' + v.invoice_no : 'Draft billing') + ' · ' + v.invoice_id + (v.void===true?' (VOID)':'');
+    $('ivHead').innerHTML = esc(v.customer_name) + ' · cutoff <b>' + esc(v.period_key) + '</b> (' + esc(v.period_label) + ') · prepared by ' + esc(v.prepared_by) +
+      (v.issued_by ? ' · issued by ' + esc(v.issued_by) + ' on ' + esc(String(v.billing_date).slice(0,10)) + ' · due ' + esc(String(v.due_date).slice(0,10)) : '');
+    $('ivWarn').innerHTML = v.production_changed && v.production_changed.length ? '<div class="msg warn">Production changed since this draft was prepared: ' +
+      esc(v.production_changed.join(', ')) + '. ' + (draft ? 'Void this draft and prepare again.' : '') + '</div>' : '';
+    $('ivLines').innerHTML = v.lines.map(function(l){
+      var u = l.basis === 'hours' ? 'h' : 'loads', vr = Number(l.variance) || 0;
+      return '<tr><td>'+esc(l.unit_no)+'</td><td>'+esc(l.activity)+'</td><td class="num">'+peso(l.rate)+(l.basis==='loads'?'<br><span class="muted">× '+l.factor+' t/load</span>':'')+
+        '</td><td class="num">'+l.app_qty+' '+u+'</td><td class="num">'+(canEdit ? '<input class="ivQ" data-id="'+esc(l.line_id)+'" value="'+esc(l.rec_qty)+'" inputmode="decimal" style="width:90px;text-align:right" oninput="ivCalc()">' : l.rec_qty+' '+u)+
+        '</td><td class="num ivV" style="'+(vr?'color:#b3261e;font-weight:600':'')+'">'+(vr>0?'+':'')+vr+'</td><td class="num ivA">'+peso(l.amount)+'</td><td>'+
+        (canEdit ? '<input class="ivR" data-id="'+esc(l.line_id)+'" value="'+esc(l.remarks||'')+'" placeholder="Required if variance">' : esc(l.remarks||''))+'</td></tr>';
+    }).join('');
+    $('ivRemarks').value = v.remarks || ''; $('ivRemarks').readOnly = !canEdit;
+    ivTotals(v);
+    $('ivDraftBtns').classList.toggle('hidden', !canEdit);
+    $('ivIssueBox').classList.toggle('hidden', !(draft && has('bill.issue')));
+    if (draft) { $('isDate').value = S.boot.today; $('isDate').max = S.boot.today; dueDefault(); }
+    $('ivPayBox').classList.toggle('hidden', v.status !== 'Issued');
+    $('ivPays').innerHTML = (v.collections||[]).map(function(c){
+      return '<tr class="'+(c.void===true?'void':'')+'"><td>'+esc(c.date)+'</td><td>'+esc(c.ref_no)+'</td><td>'+esc(c.received_into)+'</td><td class="num">'+peso(c.amount)+'</td><td class="muted">'+esc(c.created_by)+'</td><td>'+
+        (c.void!==true && has('bill.void') ? '<button class="btn ghost small" onclick="voidPay(\''+esc(c.coll_id)+'\')">Void</button>' : '')+'</td></tr>';
+    }).join('') || '<tr><td colspan="6" class="muted">No payments yet.</td></tr>';
+    $('payForm').classList.toggle('hidden', !(has('bill.collect') && v.balance > 0.01 && v.void !== true));
+    if (v.balance > 0.01) { $('py_date').value = S.boot.today; $('py_date').max = S.boot.today; $('py_amount').value = v.balance.toFixed(2); $('py_ref_no').value = ''; $('py_notes').value = ''; }
+    fillSelect('py_received_into', S.boot.cash_accounts);
+    $('ivVoid').classList.toggle('hidden', !(has('bill.void') && v.void !== true));
+  }, function(m){ msg('blMsg','err',esc(m)); });
+}
+function ivTotals(v){
+  $('ivTotals').innerHTML = '<table style="max-width:420px;margin-left:auto"><tr><td>Net</td><td class="num">₱ '+peso(v.net)+'</td></tr><tr><td>VAT ('+(v.vat_rate*100).toFixed(0)+'%)</td><td class="num">'+peso(v.vat)+
+    '</td></tr><tr><td>Gross</td><td class="num">'+peso(v.gross)+'</td></tr><tr><td>Less WHT ('+(v.wht_rate*100).toFixed(0)+'%)</td><td class="num">('+peso(v.wht)+
+    ')</td></tr><tr><td><b>Net receivable</b></td><td class="num total">₱ '+peso(v.net_receivable)+'</td></tr>'+
+    (v.status==='Issued' ? '<tr><td>Paid</td><td class="num">'+peso(v.paid)+'</td></tr><tr><td><b>Balance</b></td><td class="num total">₱ '+peso(v.balance)+'</td></tr>' : '')+'</table>';
+}
+function ivCalc(){
+  var net = 0;
+  Array.prototype.forEach.call(document.querySelectorAll('.ivQ'), function(inp, k){
+    var l = INV.lines.filter(function(x){ return x.line_id === inp.dataset.id; })[0], q = num(inp.value) || 0;
+    var vr = Math.round((q - l.app_qty) * 100) / 100, amt = Math.round(q * l.factor * l.rate * 100) / 100;
+    net += amt;
+    var tr = inp.closest('tr'); tr.querySelector('.ivV').textContent = (vr>0?'+':'') + vr; tr.querySelector('.ivV').style.color = vr ? '#b3261e' : '';
+    tr.querySelector('.ivA').textContent = peso(amt);
+  });
+  net = Math.round(net*100)/100;
+  var vat = Math.round(net*INV.vat_rate*100)/100, wht = Math.round(net*INV.wht_rate*100)/100;
+  ivTotals(Object.assign({}, INV, { net:net, vat:vat, wht:wht, gross:net+vat, net_receivable:net+vat-wht }));
+}
+function saveDraft(){
+  var lines = Array.prototype.map.call(document.querySelectorAll('.ivQ'), function(inp){
+    var r = document.querySelector('.ivR[data-id="'+inp.dataset.id+'"]'); return { line_id: inp.dataset.id, rec_qty: inp.value, remarks: r ? r.value : '' }; });
+  call('saveInvoiceDraft', [S.token, INV.invoice_id, lines, $('ivRemarks').value], function(r){
+    if (!r.ok) return msg('ivMsg','err','Please fix:' + list(r.errors));
+    var m = r.message; openInv(INV.invoice_id); setTimeout(function(){ msg('ivMsg','ok',esc(m)); }, 400);
+  }, function(m){ msg('ivMsg','err',esc(m)); });
+}
+function dueDefault(){ if ($('isDate').value) $('isDue').value = addDaysStr($('isDate').value, INV.terms_days || 0); }
+function issueInv(){
+  if (!confirm('Issue this invoice? The cutoff\'s shift logs will be locked.')) return;
+  call('issueInvoice', [S.token, INV.invoice_id, $('isNo').value, $('isDate').value, $('isDue').value], function(r){
+    if (!r.ok) return msg('ivMsg','err','Please fix:' + list(r.errors));
+    var m = r.message; openInv(INV.invoice_id); setTimeout(function(){ msg('ivMsg','ok',esc(m)); }, 400);
+  }, function(m){ msg('ivMsg','err',esc(m)); });
+}
+function voidInv(){
+  var reason = prompt('Void ' + INV.invoice_id + ' — reason:'); if (reason === null) return;
+  call('voidInvoice', [S.token, INV.invoice_id, reason], function(r){ openBilling(); msg('blMsg','ok',esc(r.message)); }, function(m){ msg('ivMsg','err',esc(m)); });
+}
+function savePay(confirm){
+  var d = { invoice_id: INV.invoice_id, date:$('py_date').value, amount:$('py_amount').value, received_into:$('py_received_into').value, ref_no:$('py_ref_no').value, notes:$('py_notes').value };
+  call('saveCollection', [S.token, d, confirm], function(r){
+    if (r.ok) { var m = r.message; openInv(INV.invoice_id); setTimeout(function(){ msg('ivMsg','ok',esc(m)); }, 400); }
+    else if (r.errors) msg('ivMsg','err','Please fix:' + list(r.errors));
+    else if (r.warnings) msg('ivMsg','warn','Check before saving:' + list(r.warnings) + '<br><button class="btn gold small" onclick="savePay(true)">It is correct — record it</button>');
+  }, function(m){ msg('ivMsg','err',esc(m)); });
+}
+function voidPay(id){
+  var reason = prompt('Void payment ' + id + ' — reason:'); if (reason === null) return;
+  call('voidCollection', [S.token, id, reason], function(r){ openInv(INV.invoice_id); }, function(m){ msg('ivMsg','err',esc(m)); });
+}
+
+/* ---------- loans ---------- */
+var LN = null, LD = null;
+var METHOD_HELP = {
+  'Flat': 'Interest = ORIGINAL principal × rate, the same every month for the term (add-on).',
+  'Diminishing (amortized)': 'Interest = REMAINING principal × rate; equal monthly payments (bank style).',
+  'Diminishing (equal principal)': 'Interest = REMAINING principal × rate; fixed principal each month, so payments go down.',
+  'Compounding': 'Interest = (remaining principal + UNPAID interest) × rate; missed interest earns interest.',
+  'No interest': 'No interest; payments reduce principal only.' };
+function openLoans(){ show('scrLoans'); $('lnNewBtn').classList.toggle('hidden', !has('loans.manage')); ['lnForm','lpForm','lnDetail'].forEach(function(i){ $(i).classList.add('hidden'); }); loadLoans(); }
+function pct(r){ return (Number(r)*100).toFixed(3).replace(/\.?0+$/,'') + '%'; }
+function loadLoans(){
+  call('listLoans', [S.token], function(r){
+    LN = r;
+    $('lnSum').innerHTML = '<div class="tiles" style="margin-bottom:12px"><div class="tile" style="cursor:default">Principal balance<small style="font-size:16px;color:#1d2433">₱ '+peso(r.total_balance)+'</small></div>'+
+      '<div class="tile" style="cursor:default">Unpaid interest<small style="font-size:16px;color:#1d2433">₱ '+peso(r.total_interest_due)+'</small></div>'+
+      '<div class="tile" style="cursor:default'+(r.total_arrears?';border-left-color:#b3261e':'')+'">Arrears vs schedule<small style="font-size:16px;color:#1d2433">₱ '+peso(r.total_arrears)+'</small></div></div>';
+    $('lnBody').innerHTML = r.rows.map(function(l){
+      var act = l.status !== 'Closed';
+      return '<tr style="'+(act?'':'opacity:.5')+'"><td><b>'+esc(l.loan_id)+'</b><br><span class="muted">'+esc(l.loan_type)+' · '+esc(l.status)+'</span></td><td>'+esc(l.lender)+'<br><span class="muted">'+esc(l.method)+'</span></td>'+
+        '<td class="num">'+peso(l.principal)+'<br><span class="muted">'+esc(String(l.date_borrowed).slice(0,10))+'</span></td><td class="num">'+pct(l.interest_rate===''?l.interest_rate_monthly:l.interest_rate)+'/'+(l.rate_basis==='year'?'yr':'mo')+'</td>'+
+        '<td class="num"><b>'+peso(l.balance)+'</b></td><td class="num">'+peso(l.interest_due)+'</td><td class="num">'+peso(l.payoff)+'</td>'+
+        '<td class="num">'+(l.arrears==null?'<span class="muted" title="Opening-snapshot loans have no full history">n/a</span>':(l.arrears?'<b style="color:#b3261e">'+peso(l.arrears)+'</b>':'0.00'))+'</td>'+
+        '<td>'+(l.next_due?esc(l.next_due)+'<br><span class="muted">₱ '+peso(l.next_amount)+'</span>':'—')+'</td><td style="white-space:nowrap">'+
+        '<button class="btn ghost small" onclick="loanDetail(\''+esc(l.loan_id)+'\')">Ledger</button> '+
+        (act && has('loans.pay') ? '<button class="btn small" onclick="payForm(\''+esc(l.loan_id)+'\',\'Payment\')">Pay</button> <button class="btn ghost small" onclick="payForm(\''+esc(l.loan_id)+'\',\'History\')">+ Past payment</button> ' : '')+
+        (has('loans.manage') ? '<button class="btn ghost small" onclick="loanForm(\''+esc(l.loan_id)+'\')">Edit</button>' : '')+'</td></tr>';
+    }).join('') || '<tr><td colspan="10" class="muted">No loans registered.</td></tr>';
+  }, function(m){ msg('lnMsg','err',esc(m)); });
+}
+var LF = ['loan_id','lender','loan_type','interest_method','principal','interest_rate','rate_basis','date_borrowed','first_due_date','term_months','monthly_payment',
+          'received_into','status','purpose','remarks','opening_date','opening_balance','opening_interest'];
+function lnHelp(){ $('lnHelp').textContent = METHOD_HELP[$('lf_interest_method').value] || ''; }
+function loanForm(id){
+  var l = id ? LN.rows.filter(function(x){ return x.loan_id === id; })[0] : {};
+  fillSelect('lf_loan_type', S.boot.loan_types); fillSelect('lf_received_into', S.boot.cash_accounts); fillSelect('lf_interest_method', S.boot.loan_methods);
+  LF.forEach(function(k){ var el = $('lf_'+k); if (el) el.value = l[k] == null ? '' : (el.type === 'date' ? String(l[k]).slice(0,10) : l[k]); });
+  if (id && l.interest_rate === '') { $('lf_interest_rate').value = l.interest_rate_monthly; $('lf_rate_basis').value = 'month'; }
+  if (id && !l.interest_method) $('lf_interest_method').value = 'Diminishing (amortized)';
+  if (!id) { $('lf_status').value = 'Active'; $('lf_rate_basis').value = 'month'; }
+  if (!$('lf_rate_basis').value) $('lf_rate_basis').value = 'month';
+  lnHelp(); $('lnFormTitle').textContent = id ? 'Edit ' + id : 'Register loan'; msg('lfMsg');
+  ['lpForm','lnDetail'].forEach(function(i){ $(i).classList.add('hidden'); }); $('lnForm').classList.remove('hidden'); $('lnForm').scrollIntoView();
+}
+function saveLoan(){
+  var d = {}; LF.forEach(function(k){ d[k] = $('lf_'+k).value; });
+  call('saveLoan', [S.token, d], function(r){ if (!r.ok) return msg('lfMsg','err','Please fix:' + list(r.errors));
+    $('lnForm').classList.add('hidden'); msg('lnMsg','ok',esc(r.message)); loadLoans(); }, function(m){ msg('lfMsg','err',esc(m)); });
+}
+function payForm(id, kind){
+  var l = LN.rows.filter(function(x){ return x.loan_id === id; })[0], hist = kind === 'History';
+  $('lp_loan_id').value = id; $('lp_kind').value = kind;
+  $('lpTitle').textContent = (hist ? 'Past payment (before go-live) — ' : 'Record payment — ') + id + ' · ' + l.lender;
+  $('lp_date').value = hist ? '' : S.boot.today; $('lp_date').max = S.boot.today;
+  $('lp_amount').value = hist ? '' : (l.next_amount ? Number(l.next_amount).toFixed(2) : '');
+  ['ref_no','notes','expense_id','interest_paid','principal_paid'].forEach(function(k){ $('lp_'+k).value = ''; });
+  $('lpManual').checked = false; lpManualToggle();
+  fillSelect('lp_paid_from', S.boot.cash_accounts); fillSelect('lp_payment_method', S.boot.payment_methods);
+  Array.prototype.forEach.call(document.querySelectorAll('.lpPay'), function(e){ e.classList.toggle('hidden', hist); });
+  Array.prototype.forEach.call(document.querySelectorAll('.lpHist'), function(e){ e.classList.toggle('hidden', !hist); });
+  document.querySelector('.lpPayStar').classList.toggle('hidden', hist);
+  $('lpNote').textContent = hist ? 'Past payments do not create a new expense (the 2026 books already have it). Link the 2026 expense ID if you have it. Must be dated before ' + S.boot.go_live + '.'
+                                 : 'The amount is applied to unpaid interest first, then principal. Saving creates the expense (Loans / Amortization) for approval.';
+  msg('lpMsg'); lpPreview();
+  ['lnForm','lnDetail'].forEach(function(i){ $(i).classList.add('hidden'); }); $('lpForm').classList.remove('hidden'); $('lpForm').scrollIntoView();
+}
+function lpManualToggle(){ Array.prototype.forEach.call(document.querySelectorAll('.lpMan'), function(e){ e.classList.toggle('hidden', !$('lpManual').checked); }); }
+var lpT = null;
+function lpPreview(){
+  clearTimeout(lpT);
+  lpT = setTimeout(function(){
+    if (!$('lp_date').value) { $('lpPrev').innerHTML = 'Enter the date to see what is owed on that day.'; return; }
+    google.script.run.withSuccessHandler(function(p){
+      if (!p) return;
+      $('lpPrev').innerHTML = 'On ' + esc($('lp_date').value) + ': unpaid interest <b>₱ ' + peso(p.interest_due) + '</b> · principal <b>₱ ' + peso(p.principal) + '</b> · payoff <b>₱ ' + peso(p.payoff) + '</b>' +
+        (num($('lp_amount').value) ? '<br>This payment → interest <b>₱ ' + peso(p.interest) + '</b>, principal <b>₱ ' + peso(p.principal_part) + '</b>. Remaining payoff ₱ ' + peso(p.after) : '');
+    }).previewLoanPayment(S.token, $('lp_loan_id').value, $('lp_date').value, $('lp_amount').value);
+  }, 300);
+}
+function saveLoanPay(confirm){
+  var d = { split_mode: $('lpManual').checked ? 'Manual' : 'Auto' };
+  ['loan_id','kind','date','amount','interest_paid','principal_paid','paid_from','payment_method','ref_no','notes','expense_id'].forEach(function(k){ d[k] = $('lp_'+k).value; });
+  call('saveLoanPayment', [S.token, d, confirm], function(r){
+    if (r.ok) { $('lpForm').classList.add('hidden'); msg('lnMsg','ok',esc(r.message)); loadLoans(); }
+    else if (r.errors) msg('lpMsg','err','Please fix:' + list(r.errors));
+    else msg('lpMsg','warn','Check before saving:' + list(r.warnings) + '<br><button class="btn gold small" onclick="saveLoanPay(true)">It is correct — save it</button>');
+  }, function(m){ msg('lpMsg','err',esc(m)); });
+}
+function loanDetail(id){
+  call('getLoan', [S.token, id], function(v){
+    LD = v; var L = v.loan, g = v.ledger;
+    $('ldTitle').textContent = id + ' · ' + L.lender + ' · ' + v.method;
+    $('ldHead').innerHTML = '<p class="muted">' + (g.opening ? 'Starts from an opening snapshot on ' + esc(g.start) + '.' : 'Full history from release on ' + esc(g.start) + '.') +
+      ' Monthly rate ' + pct(v.monthly_rate) + '. Interest accrued ₱ ' + peso(g.accrued) + ' · paid: interest ₱ ' + peso(g.interest_paid) + ', principal ₱ ' + peso(g.principal_paid) + '.</p>' +
+      '<p><b>Principal balance ₱ ' + peso(g.principal) + '</b> · unpaid interest ₱ ' + peso(g.interest_due) + ' · <span class="total">payoff ₱ ' + peso(g.payoff) + '</span>' +
+      (v.arrears ? ' · <b style="color:#b3261e">arrears ₱ ' + peso(v.arrears) + '</b>' : '') + (v.next_due ? ' · next due ' + esc(v.next_due) + ' ₱ ' + peso(v.next_amount) : '') + '</p>';
+    $('ldLedger').innerHTML = g.rows.map(function(x){
+      return '<tr><td>'+esc(x.date)+'</td><td>'+esc(x.what)+'</td><td class="num">'+peso(x.interest)+'</td><td class="num">'+peso(x.principal)+'</td><td class="num">'+peso(x.int_due)+'</td><td class="num"><b>'+peso(x.balance)+'</b></td><td>'+
+        (x.pay_id && has('loans.manage') ? '<button class="btn ghost small" onclick="voidLP(\''+esc(x.pay_id)+'\')">Void</button>' : '')+'</td></tr>'; }).join('');
+    $('ldSched').innerHTML = v.schedule.rows.map(function(x){
+      var past = x.due <= S.boot.today;
+      return '<tr style="'+(past?'':'color:#6b7385')+'"><td>'+x.no+'</td><td>'+esc(x.due)+'</td><td class="num">'+peso(x.payment)+'</td><td class="num">'+peso(x.interest)+'</td><td class="num">'+peso(x.principal)+'</td><td class="num">'+peso(x.balance)+'</td></tr>'; }).join('') ||
+      '<tr><td colspan="6" class="muted">Enter the term (months) to see the contract schedule.</td></tr>';
+    ['lnForm','lpForm'].forEach(function(i){ $(i).classList.add('hidden'); }); $('lnDetail').classList.remove('hidden'); $('lnDetail').scrollIntoView();
+  }, function(m){ msg('lnMsg','err',esc(m)); });
+}
+function voidLP(id){ var r = prompt('Void payment ' + id + ' (a recorded payment\'s expense is voided too) — reason:'); if (r === null) return;
+  call('voidLoanPayment', [S.token, id, r], function(x){ msg('lnMsg','ok',esc(x.message)); loadLoans(); if (LD) loanDetail(LD.loan.loan_id); }, function(m){ msg('lnMsg','err',esc(m)); }); }
+
+/* ---------- cash advances ---------- */
+var ADV = null, ADV_ID = null;
+function openAdv(){ show('scrAdv'); $('lqBox').classList.add('hidden'); loadAdv(); }
+function loadAdv(){
+  call('listAdvances', [S.token, { state:$('adState').value }], function(r){
+    ADV = r;
+    $('adSum').innerHTML = 'Outstanding (not yet liquidated): <span class="total">₱ ' + peso(r.outstanding) + '</span> · Overdue after ' + r.limit_days + ' days.';
+    $('adBody').innerHTML = r.rows.map(function(a){
+      var pill = a.state === 'Liquidated' ? 'Approved' : a.state === 'Overdue' ? 'Void' : 'Returned';
+      return '<tr><td><b>'+esc(a.expense_id)+'</b><br><span class="muted">'+esc(a.date)+'</span></td><td>'+esc(a.advance_to)+'<br><span class="muted">'+esc(a.description)+'</span></td>'+
+        '<td class="num">'+peso(a.amount)+'</td><td class="num">'+peso(a.receipts)+'</td><td class="num">'+peso(a.returned)+'</td><td class="num"><b>'+peso(a.balance)+'</b></td><td class="num">'+a.days_out+
+        '</td><td><span class="pill '+pill+'">'+esc(a.state)+'</span>'+(a.pending?'<br><span class="muted">'+a.pending+' to approve</span>':'')+'</td><td><button class="btn ghost small" onclick="openLiq(\''+esc(a.expense_id)+'\')">Liquidation</button></td></tr>';
+    }).join('') || '<tr><td colspan="9" class="muted">No cash advances.</td></tr>';
+    if (ADV_ID) openLiq(ADV_ID, true);
+  }, function(m){ msg('adMsg','err',esc(m)); });
+}
+function openLiq(id, keep){
+  var a = ADV.rows.filter(function(x){ return x.expense_id === id; })[0]; if (!a) { $('lqBox').classList.add('hidden'); return; }
+  ADV_ID = id;
+  $('lqTitle').textContent = 'Liquidation — ' + id + ' · ' + a.advance_to + ' · balance ₱ ' + peso(a.balance);
+  $('lqLines').innerHTML = a.lines.map(function(l){
+    return '<tr><td>'+esc(l.date)+'</td><td>'+esc(l.category||'—')+(l.unit_no?'<br><span class="muted">'+esc(l.unit_no)+'</span>':'')+'</td><td>'+esc(l.description)+'</td><td>'+esc(l.ref_no||'')+'</td><td class="num">'+peso(l.amount)+'</td><td class="num">'+peso(l.returned_cash)+
+      '</td><td>'+esc(l.status)+(l.approved_by?'<br><span class="muted">'+esc(l.approved_by)+'</span>':'')+'</td><td style="white-space:nowrap">'+
+      (has('adv.approve') && l.status!=='Approved' && l.created_by!==S.user.username ? '<button class="btn small" onclick="apprLiq(\''+esc(l.liq_id)+'\')">Approve</button> ' : '')+
+      (has('adv.approve') ? '<button class="btn ghost small" onclick="voidLiq(\''+esc(l.liq_id)+'\')">Void</button>' : '')+'</td></tr>';
+  }).join('') || '<tr><td colspan="8" class="muted">No receipts yet.</td></tr>';
+  fillSelect('lq_category', S.boot.categories.filter(function(c){ return c.type !== 'Advance' && c.type !== 'Financing'; }).map(function(c){ return c.name; }));
+  fillSelect('lq_unit_no', S.boot.units);
+  $('lqForm').classList.toggle('hidden', !(has('adv.liquidate') && a.balance > 0.01));
+  if (!keep) { ['description','amount','ref_no','returned_cash','notes'].forEach(function(k){ $('lq_'+k).value = ''; }); $('lq_date').value = S.boot.today; msg('lqMsg'); }
+  $('lq_date').max = S.boot.today;
+  $('lqBox').classList.remove('hidden');
+}
+function saveLiq(){
+  var d = { expense_id: ADV_ID }; ['date','category','unit_no','description','amount','ref_no','returned_cash','notes'].forEach(function(k){ d[k] = $('lq_'+k).value; });
+  call('saveLiquidation', [S.token, d], function(r){ if (!r.ok) return msg('lqMsg','err','Please fix:' + list(r.errors));
+    ['description','amount','ref_no','returned_cash','notes'].forEach(function(k){ $('lq_'+k).value = ''; }); msg('lqMsg','ok',esc(r.message)); loadAdv(); }, function(m){ msg('lqMsg','err',esc(m)); });
+}
+function apprLiq(id){ call('approveLiquidation', [S.token, id], function(r){ msg('lqMsg','ok',esc(r.message)); loadAdv(); }, function(m){ msg('lqMsg','err',esc(m)); }); }
+function voidLiq(id){ var r = prompt('Void ' + id + ' — reason:'); if (r === null) return; call('voidLiquidation', [S.token, id, r], function(x){ msg('lqMsg','ok',esc(x.message)); loadAdv(); }, function(m){ msg('lqMsg','err',esc(m)); }); }
+
+/* ---------- attendance ---------- */
+var ATT = null;
+function openAtt(){ show('scrAtt'); if (!$('atDate').value) $('atDate').value = S.boot.today; $('atDate').max = S.boot.today; $('atSum').innerHTML = ''; loadAtt(); }
+function loadAtt(){
+  msg('atMsg');
+  call('getAttendance', [S.token, $('atDate').value], function(r){
+    ATT = r; var can = has('att.manage') && !r.locked;
+    $('atBody').innerHTML = r.rows.map(function(p, i){
+      var v = p.attendance || (p.logged_hrs > 0 ? 'Present' : '');
+      return '<tr><td>'+esc(p.name)+'</td><td class="muted">'+esc(p.position)+'</td><td class="num">'+(p.logged_hrs||'')+'</td><td>'+
+        (can ? '<select id="at_s_'+i+'" style="min-width:120px"><option value="">—</option>' + r.statuses.map(function(s){ return '<option'+(s===v?' selected':'')+'>'+s+'</option>'; }).join('') + '</select>' : esc(p.attendance||'—'))+
+        (p.saved?'':' <span class="muted">(not saved)</span>')+'</td><td>'+(can ? '<input id="at_r_'+i+'" value="'+esc(p.remarks||'')+'">' : esc(p.remarks||''))+'</td></tr>';
+    }).join('');
+    $('atSave').classList.toggle('hidden', !can);
+  }, function(m){ msg('atMsg','err',esc(m)); });
+}
+function saveAtt(){
+  var rows = ATT.rows.map(function(p, i){ return { operator_id: p.operator_id, attendance: $('at_s_'+i).value, remarks: $('at_r_'+i).value }; });
+  call('saveAttendance', [S.token, $('atDate').value, rows], function(r){ if (!r.ok) return msg('atMsg','err','Please fix:' + list(r.errors));
+    msg('atMsg','ok',esc(r.message)); loadAtt(); }, function(m){ msg('atMsg','err',esc(m)); });
+}
+function attSummary(){
+  var d = $('atDate').value, key = d.slice(0,8) + (Number(d.slice(8,10)) <= 15 ? 'A' : 'B');
+  call('attendanceSummary', [S.token, key.slice(0,7) + '-' + key.slice(8)], function(r){
+    $('atSum').innerHTML = '<h2 style="font-size:15px">Cutoff ' + esc(r.from) + ' to ' + esc(r.to) + ' (' + r.days + ' days)</h2><div class="scroll"><table><thead><tr><th>Name</th><th>Position</th><th class="num">Days present</th><th class="num">Absent</th><th class="num">Leave</th><th class="num">Not recorded</th></tr></thead><tbody>' +
+      r.rows.map(function(p){ return '<tr><td>'+esc(p.name)+'</td><td class="muted">'+esc(p.position)+'</td><td class="num">'+p.present+'</td><td class="num">'+p.absent+'</td><td class="num">'+p.leave+'</td><td class="num">'+(p.not_recorded?'<b style="color:#b26a00">'+p.not_recorded+'</b>':0)+'</td></tr>'; }).join('') + '</tbody></table></div>';
+  }, function(m){ msg('atMsg','err',esc(m)); });
+}
+
+/* ---------- incentives ---------- */
+var INC = null;
+function openInc(){ show('scrInc'); loadInc(); }
+function loadInc(){
+  call('incentivesReport', [S.token, $('icPeriod').value || ''], function(r){ renderInc(r); }, function(m){ msg('icMsg','err',esc(m)); });
+}
+function renderInc(r){
+  INC = r;
+  $('icPeriod').innerHTML = r.periods.map(function(x){ return '<option'+(x===r.period_key?' selected':'')+'>'+esc(x)+'</option>'; }).join('') || '<option value="">No issued invoices yet</option>';
+  var fin = r.finalized && r.finalized.length;
+  msg('icMsg', fin ? 'ok' : (r.ready ? '' : 'warn'), fin ? 'FINALIZED — ' + r.finalized.length + ' people, ₱ ' + peso(r.finalized.reduce(function(s,x){ return s + Number(x.amount); }, 0)) :
+      (r.ready ? '' : (r.missing.length ? 'Not ready: the invoice for customer(s) ' + esc(r.missing.join(', ')) + ' is not issued yet.' : 'Choose a cutoff with an issued invoice.')));
+  var ops = r.operators.map(function(o){
+    return '<tr><td><b>'+esc(o.name)+'</b></td><td>'+o.lines.map(function(l){ return esc(l.activity)+': '+l.reconciled+' '+l.unit+' <span class="muted">(logged '+l.logged+')</span> × ₱'+l.rate+' = ₱ '+peso(l.amount); }).join('<br>')+'</td><td class="num"><b>'+peso(o.total)+'</b></td></tr>';
+  }).join('');
+  var ad = r.admin;
+  $('icBody').innerHTML = (r.invoices.length ? '<p class="muted">From invoice(s): ' + esc(r.invoices.join(', ')) + ' · ' + esc(r.from) + ' to ' + esc(r.to) + '</p>' : '') +
+    '<h2 style="font-size:15px">Operators</h2><div class="scroll"><table><thead><tr><th>Operator</th><th>Reconciled qty × rate</th><th class="num">Incentive ₱</th></tr></thead><tbody>' + (ops || '<tr><td colspan="3" class="muted">None</td></tr>') + '</tbody></table></div>' +
+    '<h2 style="font-size:15px;margin-top:14px">Admin pool: ₱ ' + peso(ad.pool) + '</h2><p class="muted">' + ad.lines.map(function(l){ return esc(l.activity)+' '+l.qty+' × ₱'+l.rate; }).join(' · ') +
+    (ad.pool === 0 ? ' — <b style="color:#b26a00">admin pool rates are ₱0. The Owner sets adm_inc_* in Master Lists → Rates.</b>' : '') +
+    (ad.rows.length && Math.abs(ad.share_total - 1) > 0.001 ? '<br><b style="color:#b3261e">Shares add up to ' + (ad.share_total*100) + '%, must be 100%.</b>' : '') + '</p>' +
+    '<div class="scroll"><table><thead><tr><th>Admin</th><th class="num">Share</th><th class="num">Incentive ₱</th></tr></thead><tbody>' +
+    (ad.rows.map(function(a){ return '<tr><td>'+esc(a.name)+'</td><td class="num">'+(a.share*100)+'%</td><td class="num">'+peso(a.total)+'</td></tr>'; }).join('') || '<tr><td colspan="3" class="muted">No admin staff with a share. Set it in Master Lists → Operators (position Admin).</td></tr>') +
+    '</tbody></table></div><p class="total" style="margin-top:10px">Grand total: ₱ ' + peso(r.grand_total) + '</p>';
+  $('icFin').classList.toggle('hidden', !(has('inc.finalize') && r.ready && !fin));
+  $('icVoid').classList.toggle('hidden', !(has('inc.finalize') && fin));
+}
+function finInc(){ if (!confirm('Finalize incentives for ' + INC.period_key + '? Amounts are frozen.')) return;
+  call('finalizeIncentives', [S.token, INC.period_key], function(r){ loadInc(); setTimeout(function(){ msg('icMsg','ok',esc(r.message)); }, 600); }, function(m){ msg('icMsg','err',esc(m)); }); }
+function voidInc(){ var r = prompt('Void finalized incentives for ' + INC.period_key + ' — reason:'); if (r === null) return;
+  call('voidIncentives', [S.token, INC.period_key, r], function(x){ loadInc(); }, function(m){ msg('icMsg','err',esc(m)); }); }
+
+/* ---------- dashboard ---------- */
+function kpi(l, v, s, cls){ return '<div class="kpi '+(cls||'')+'"><div class="l">'+l+'</div><div class="v">'+v+'</div>'+(s?'<div class="s">'+s+'</div>':'')+'</div>'; }
+function php(n){ return '₱ ' + peso(n); }
+function php0(n){ n = Number(n||0); var a = Math.abs(n); return (n<0?'−':'') + '₱\u00a0' + (a >= 1e6 ? (a/1e6).toFixed(2) + 'M' : a >= 1e3 ? (a/1e3).toFixed(1) + 'K' : a.toFixed(0)); }
+function pctv(v){ return v == null ? '—' : v.toFixed(1) + '%'; }
+var PAL = ['#3CC29A','#27AE8E','#2A8C8A','#28707F','#2E5F8F','#3B7FC2','#59A8DD','#8FC6EA','#C5D9E8','#DCE6EE'];
+function donutSVG(parts, center, sub){
+  var tot = parts.reduce(function(s,p){ return s + Math.max(0,p.v); }, 0) || 1, r = 70, C = 2 * Math.PI * r, off = 0;
+  var segs = parts.map(function(p, i){ var len = Math.max(0,p.v) / tot * C, gap = parts.length > 1 ? Math.min(2, len/3) : 0;
+    var el = '<circle cx="85" cy="85" r="'+r+'" fill="none" stroke="'+(p.c||PAL[i%PAL.length])+'" stroke-width="20" stroke-dasharray="'+Math.max(0,len-gap)+' '+(C-len+gap)+'" stroke-dashoffset="'+(-off)+'" transform="rotate(-90 85 85)"/>';
+    off += len; return el; }).join('');
+  return '<div class="donut"><svg viewBox="0 0 170 170" width="170" height="170"><circle cx="85" cy="85" r="'+r+'" fill="none" stroke="#EEF2F6" stroke-width="20"/>' + segs +
+    '</svg><div class="c"><b>' + center + '</b>' + (sub || '') + '</div></div>';
+}
+function breakdown(title, rows, center, sub, max){
+  max = max || 7;
+  var top = rows.slice(0, max), rest = rows.slice(max).reduce(function(s,r){ return s + r.v; }, 0);
+  if (rest > 0) top.push({ n:'Other', v:rest, c:'#DCE6EE' });
+  var tot = top.reduce(function(s,r){ return s + r.v; }, 0) || 1;
+  top.forEach(function(r, i){ if (!r.c) r.c = PAL[i % PAL.length]; });
+  return '<div class="panel"><h3>' + title + '</h3><div class="brk"><div class="lg">' + top.map(function(r){
+    return '<div class="lgi"><span class="d" style="background:'+r.c+'"></span><span class="n" title="'+esc(r.n)+'">'+esc(r.n)+'</span><span class="p">'+(r.v/tot*100).toFixed(1)+'%</span></div>'; }).join('') +
+    '</div>' + donutSVG(top, center, sub) + '</div></div>';
+}
+function delta(cur, prev, fmt, inverse){
+  if (prev == null) return '';
+  var d = cur - prev, cls = d === 0 ? 'eq' : ((d > 0) !== !!inverse ? 'up' : 'dn');
+  return '<span class="dl ' + cls + '">' + (d === 0 ? '= same as last week' : (d > 0 ? '+' : '−') + fmt(Math.abs(d)) + ' from last week') + '</span>';
+}
+function statCard(icon, num, dl, label, go){
+  return '<div class="stat"'+(go?' style="cursor:pointer" onclick="'+go+'"':'')+'><div class="ic">' + ico(icon) + '</div><div><div class="num">' + num + dl + '</div><div class="lb">' + label + '</div></div></div>';
+}
+function openDash(){
+  show('scrDash');
+  dashGet(function(d){
+    var w = d.week, h = '<div class="stats">';
+    h += statCard('truck', php0(w.prod), delta(w.prod, w.prod_prev, php0), 'Production value · last 7 days', "show('scrProdList');loadProd()");
+    h += statCard('list', w.logs, delta(w.logs, w.logs_prev, function(x){ return x; }), 'Shift logs · last 7 days', "show('scrProdList');loadProd()");
+    if (d.fleet && d.fleet.days) h += statCard('gauge', pctv(d.fleet.PA), d.fleet_prev ? delta(d.fleet.PA, d.fleet_prev.PA, function(x){ return x.toFixed(1) + ' pts'; }) : '', 'Fleet physical availability', 'openAvail()');
+    else h += statCard('receipt', php0(w.exp), delta(w.exp, w.exp_prev, php0, true), 'Spending · last 7 days', "show('scrExpList');loadExpenses()");
+    h += '</div><div class="cols3"><div>';
+    // column 1: breakdowns
+    if (d.expense_by_category && d.expense_by_category.length) {
+      var tot = d.expense_by_category.reduce(function(s,x){ return s + x.amount; }, 0);
+      h += breakdown('Spending breakdown (YTD):', d.expense_by_category.map(function(x){ return { n:x.category, v:x.amount }; }), php0(tot),
+             d.fs ? '<span class="' + (d.fs.mtd ? 'muted' : '') + '">' + php0(d.fs.mtd.total_direct + d.fs.mtd.total_opex + d.fs.mtd.total_finance) + ' MTD</span>' : '');
+    }
+    if (d.production.by_unit.length) {
+      var pt = d.production.by_unit.reduce(function(s,x){ return s + x.revenue; }, 0);
+      h += breakdown('Production by unit (YTD):', d.production.by_unit.slice().sort(function(a,b){ return b.revenue - a.revenue; }).map(function(x){ return { n:x.unit, v:x.revenue }; }),
+             php0(pt), '<span style="color:var(--ok)">+' + php0(d.production.mtd) + ' MTD</span>');
+    }
+    h += '</div><div>';
+    // column 2: needs attention
+    var att = [];
+    if (d.pending.expenses) att.push([d.pending.expenses, 'Expenses to approve · ' + php0(d.pending.expenses_amount), "show('scrExpList');loadExpenses()"]);
+    if (d.pending.logs) att.push([d.pending.logs, 'Shift logs to verify', "show('scrProdList');loadProd()"]);
+    if (d.pending.gaps) att.push([d.pending.gaps, 'Unlogged-time gaps to verify', 'openGaps()']);
+    if (d.maint) { att.push([d.maint.open, 'Open work orders' + (d.maint.down_now.length ? ' · down: ' + d.maint.down_now.join(', ') : ''), 'openMaint()']);
+                   if (d.maint.pm_overdue || d.maint.pm_due_soon) att.push([d.maint.pm_overdue + d.maint.pm_due_soon, 'PM services due (' + d.maint.pm_overdue + ' overdue)', 'openPM()']); }
+    if (d.advances && (d.advances.overdue || d.advances.to_approve)) att.push([d.advances.overdue + d.advances.to_approve, 'Cash advances overdue / to approve', 'openAdv()']);
+    if (d.draft_invoices) att.push([d.draft_invoices, 'Draft billings not issued', 'openBilling()']);
+    h += '<div class="panel"><h3>Needs attention:</h3><div class="bigl">' + (att.length ? att.map(function(a){
+      return '<div class="link" onclick="'+a[2]+'"><div class="bn">' + a[0] + '</div><div class="bt">' + esc(a[1]) + '</div></div>'; }).join('') : '<div><div class="bt">Nothing pending ✓</div></div>') + '</div></div>';
+    if (d.fleet && d.fleet.days) {
+      h += '<div class="panel"><h3>Fleet · last ' + d.fleet.days + ' closed days:</h3><div class="bigl" style="display:grid;grid-template-columns:1fr 1fr;column-gap:16px">' +
+        [['PA', d.fleet.PA, 'Physical availability'], ['MA', d.fleet.MA, 'Mechanical availability'], ['UA', d.fleet.UA, 'Use of availability'], ['EU', d.fleet.EU, 'Effective utilization']]
+        .map(function(x){ return '<div class="link" onclick="openAvail()"><div class="bn">' + pctv(x[1]) + '</div><div class="bt">' + x[0] + ' · ' + x[2] + '</div></div>'; }).join('') + '</div>' +
+        (d.fleet.unverified_h ? '<p class="muted" style="margin:8px 0 0">' + d.fleet.unverified_h + ' h unverified — metrics incomplete.</p>' : '') + '</div>';
+    }
+    h += '</div><div>';
+    // column 3: position + top lists
+    var pos = [];
+    if (d.fs) pos.push(['Net income · YTD', d.fs.ytd.net_income, d.fs.ytd.margin == null ? '' : pctv(d.fs.ytd.margin) + ' margin', 'openFS()']);
+    if (d.ar) pos.push(['Receivables', d.ar.total, d.ar.overdue ? php0(d.ar.overdue) + ' overdue' : 'none overdue', 'openBilling()']);
+    if (d.loans) pos.push(['Loans payoff', d.loans.principal + d.loans.interest_due, d.loans.count + ' active' + (d.loans.arrears ? ' · arrears ' + php0(d.loans.arrears) : ''), 'openLoans()']);
+    if (d.advances) pos.push(['Cash advances out', d.advances.outstanding, d.advances.overdue + ' overdue', 'openAdv()']);
+    if (d.fs) pos.push(['Cash in − out · YTD', d.fs.cash_ytd.net, 'collections + loans − payments', 'openFS()']);
+    if (pos.length) h += '<div class="panel"><h3>Position:</h3><div class="topl">' + pos.map(function(p){
+      return '<div style="cursor:pointer" onclick="'+p[3]+'"><div class="tn">' + esc(p[0]) + '</div><div class="tv"' + (p[1] < 0 ? ' style="color:var(--bad)"' : '') + '>' + php(p[1]) + '</div><div class="muted" style="font-size:12.5px">' + esc(p[2]) + '</div></div>'; }).join('') + '</div></div>';
+    var topU = d.production.by_unit.slice().sort(function(a,b){ return b.revenue - a.revenue; }).slice(0, 3);
+    if (topU.length) h += '<div class="panel"><h3>Top units: <b style="color:var(--text)">production value</b></h3><div class="topl">' +
+      topU.map(function(u){ return '<div><div class="tn">' + esc(u.unit) + '</div><div class="tv">' + php(u.revenue) + '</div></div>'; }).join('') + '</div></div>';
+    h += '</div></div>';
+    if (d.trend) {
+      var mx = Math.max.apply(null, d.trend.map(function(x){ return Math.max(x.revenue, x.expenses); }).concat([1]));
+      h += '<div class="panel"><h3>Revenue vs costs · 12 months <span class="muted" style="font-size:13px">(<span style="color:#3CC29A">■</span> revenue <span style="color:#2E5F8F">■</span> costs)</span></h3><div class="bars">' +
+        d.trend.map(function(x){ return '<div class="g" title="'+x.month+': revenue '+php(x.revenue)+', costs '+php(x.expenses)+', net '+php(x.net)+'"><div class="b" style="background:#3CC29A;height:'+(x.revenue/mx*100)+'%"></div><div class="b" style="background:#2E5F8F;height:'+(x.expenses/mx*100)+'%"></div></div>'; }).join('') +
+        '</div><div class="barlbl">' + d.trend.map(function(x){ return '<div>'+x.month.slice(2)+'</div>'; }).join('') + '</div></div>';
+    }
+    $('dbBody').innerHTML = h;
+  });
+}
+
+/* ---------- period performance ---------- */
+var PF = { key:'day', data:null, tx:null, txFor:'' };
+var PF_TABS = [['day','Daily'],['mtd','MTD'],['month','Monthly'],['ytd','YTD'],['year','Annual']];
+function openPerf(){
+  show('scrPerf');
+  if (!$('pfDate').value) $('pfDate').value = S.boot.today;
+  $('pfTabs').innerHTML = PF_TABS.map(function(t){ return '<button data-k="'+t[0]+'" onclick="pfSel(\''+t[0]+'\')">'+t[1]+'</button>'; }).join('');
+  loadPerf();
+}
+function pfSel(k){ PF.key = k; renderPerf(); }
+function loadPerf(){
+  $('pfBody').innerHTML = '<p class="muted">Loading…</p>';
+  PF.tx = null; PF.txFor = '';
+  call('periodDashboard', [S.token, $('pfDate').value], function(d){ PF.data = d; renderPerf(); },
+       function(m){ $('pfBody').innerHTML = '<div class="msg err">'+esc(m)+'</div>'; });
+}
+function pfDate_(x){ var d = new Date(x + 'T00:00:00'); return d.toLocaleDateString('en-PH', { month:'short', day:'numeric', year:'numeric' }); }
+function rngTxt(a, b){ return a === b ? pfDate_(a) : pfDate_(a) + ' – ' + pfDate_(b); }
+function pd(cur, prev, fmt, inverse){
+  if (prev == null || cur == null) return '';
+  var d = cur - prev, cls = Math.abs(d) < 0.005 ? 'eq' : ((d > 0) !== !!inverse ? 'up' : 'dn');
+  var pct = prev ? ' (' + (d >= 0 ? '+' : '−') + Math.abs(d / Math.abs(prev) * 100).toFixed(0) + '%)' : '';
+  return '<span class="dl ' + cls + '">' + (cls === 'eq' ? '= no change' : (d > 0 ? '+' : '−') + fmt(Math.abs(d)) + pct) + '</span>';
+}
+function nf(n, dp){ return Number(n || 0).toLocaleString('en-PH', { minimumFractionDigits: dp || 0, maximumFractionDigits: dp || 0 }); }
+function renderPerf(){
+  var D = PF.data; if (!D) return;
+  Array.prototype.forEach.call($('pfTabs').children, function(b){ b.classList.toggle('on', b.dataset.k === PF.key); });
+  var P = D.periods.filter(function(p){ return p.key === PF.key; })[0], c = P.cur, v = P.prev, h = '';
+  h += '<div class="pfhead"><div><div class="rng">' + esc(P.label) + ' · ' + rngTxt(P.from, P.to) + '</div><div class="cmp">Changes are compared with the ' + esc(P.prev_label) +
+       ' (' + rngTxt(P.prev_from, P.prev_to) + ')' + (P.future ? ' · includes entries up to today only' : '') + '</div></div>' +
+       (c.prod.unverified ? '<span class="pill" style="background:#FFF4DE;color:#9A6400">' + c.prod.unverified + ' log(s) not yet verified</span>' : '') + '</div>';
+  // headline cards
+  h += '<div class="stats">';
+  h += statCard('truck', php0(c.prod.value), pd(c.prod.value, v.prod.value, php0), 'Production value (estimate) · ' + c.prod.logs + ' shift logs', "show('scrProdList');loadProd()");
+  h += statCard('receipt', php0(c.exp.total), pd(c.exp.total, v.exp.total, php0, true), 'Spending · ' + c.exp.count + ' expense entries', "show('scrExpList');loadExpenses()");
+  if (c.coll) h += statCard('cash', php0(c.coll.amount), pd(c.coll.amount, v.coll.amount, php0), 'Collections received · ' + c.coll.count, 'openBilling()');
+  h += statCard('bank', php0(c.cash.net), pd(c.cash.net, v.cash.net, php0), 'Net cash (in − out)' + (c.cash.complete ? '' : ' · partial view'), '');
+  h += '</div>';
+  // financials + operations
+  h += '<div class="cols3"><div>';
+  if (P.fs) {
+    h += '<div class="panel"><h3>Income statement (draft):</h3><div class="kv">' +
+      [['Revenue (billed)', php(P.fs.revenue)], ['Direct costs', php(P.fs.direct)], ['Gross profit', php(P.fs.gross_profit)], ['Operating expenses', php(P.fs.opex)],
+       ['Finance costs', php(P.fs.finance)], ['Net income', '<span style="color:' + (P.fs.net_income < 0 ? 'var(--bad)' : 'var(--ok)') + '">' + php(P.fs.net_income) + '</span>'],
+       ['Net margin', pctv(P.fs.margin)]]
+      .map(function(x){ return '<div><div class="k">' + x[0] + '</div><div class="v" style="font-size:16px">' + x[1] + '</div></div>'; }).join('') +
+      '</div><p class="muted" style="font-size:12.5px;margin:12px 0 0">Revenue counts invoices whose cutoff ends in this period, so daily figures are usually zero.</p></div>';
+  }
+  if (c.bill) h += '<div class="panel"><h3>Billing:</h3><div class="kv">' +
+      '<div><div class="k">Invoices issued</div><div class="v">' + c.bill.count + '</div></div>' +
+      '<div><div class="k">Billed (net of VAT)</div><div class="v" style="font-size:16px">' + php(c.bill.net) + '</div></div>' +
+      '<div><div class="k">Net receivable billed</div><div class="v" style="font-size:16px">' + php(c.bill.receivable) + '</div></div>' +
+      '<div><div class="k">Collected</div><div class="v" style="font-size:16px">' + php(c.coll.amount) + '</div></div></div></div>';
+  h += '</div><div>';
+  h += '<div class="panel"><h3>Operations:</h3><div class="kv">' +
+    [['Productive hours', nf(c.prod.productive_h, 1), pd(c.prod.productive_h, v.prod.productive_h, function(x){ return nf(x,1); })],
+     ['Standby hours', nf(c.prod.standby_h, 1), ''],
+     ['Downtime hours', nf(c.prod.down_h, 1), pd(c.prod.down_h, v.prod.down_h, function(x){ return nf(x,1); }, true)],
+     ['Units worked', c.prod.units, ''],
+     ['Loads', nf(c.prod.loads), ''],
+     ['Tonnage', nf(c.prod.tons), pd(c.prod.tons, v.prod.tons, function(x){ return nf(x); })]]
+    .map(function(x){ return '<div><div class="k">' + x[0] + '</div><div class="v">' + x[1] + '</div><div style="font-size:12px">' + x[2].replace('class="dl', 'style="margin:0" class="dl') + '</div></div>'; }).join('') + '</div></div>';
+  if (P.fleet) h += '<div class="panel"><h3>Fleet availability · ' + P.fleet.days + ' closed day(s):</h3><div class="kv">' +
+      [['PA', P.fleet.PA], ['MA', P.fleet.MA], ['UA', P.fleet.UA], ['EU', P.fleet.EU]].map(function(x){
+        return '<div class="link" style="cursor:pointer" onclick="openAvail()"><div class="k">' + x[0] + '</div><div class="v">' + pctv(x[1]) + '</div></div>'; }).join('') +
+      '</div>' + (P.fleet.pending_h ? '<p class="muted" style="font-size:12.5px;margin:10px 0 0">' + nf(P.fleet.pending_h,1) + ' h unverified — metrics incomplete.</p>' : '') + '</div>';
+  if (c.loans) h += '<div class="panel"><h3>Loans:</h3><div class="kv">' +
+      '<div><div class="k">Payments made</div><div class="v">' + c.loans.payments + '</div></div>' +
+      '<div><div class="k">Principal paid</div><div class="v" style="font-size:16px">' + php(c.loans.principal) + '</div></div>' +
+      '<div><div class="k">Interest paid</div><div class="v" style="font-size:16px">' + php(c.loans.interest) + '</div></div>' +
+      '<div><div class="k">New loans received</div><div class="v" style="font-size:16px">' + php(c.loans.proceeds) + '</div></div></div></div>';
+  h += '</div><div>';
+  if (c.exp.by_cat.length) h += breakdown('Spending by category:', c.exp.by_cat.slice(), php0(c.exp.total), '', 6);
+  if (c.prod.by_unit.length) h += breakdown('Production by unit:', c.prod.by_unit.slice(), php0(c.prod.value), '', 6);
+  if (!c.exp.by_cat.length && !c.prod.by_unit.length) h += '<div class="panel"><h3>Breakdown:</h3><p class="muted">No entries in this period.</p></div>';
+  h += '</div></div>';
+  // trend
+  var longP = PF.key === 'ytd' || PF.key === 'year', ser = longP ? D.monthly : D.daily;
+  var mx = Math.max.apply(null, ser.map(function(x){ return Math.max(x.prod, x.exp, x.coll || 0); }).concat([1]));
+  var nowK = longP ? D.as_of.slice(0, 7) : D.as_of;
+  h += '<div class="panel"><h3>' + (longP ? 'Month by month · ' + D.as_of.slice(0, 4) : 'Day by day · ' + new Date(D.as_of + 'T00:00:00').toLocaleDateString('en-PH', { month:'long', year:'numeric' })) +
+       ' <span class="muted" style="font-size:13px">(<span style="color:#3CC29A">■</span> production value <span style="color:#2E5F8F">■</span> spending' + (D.can.bill ? ' <span style="color:#F2B33D">■</span> collections' : '') + ')</span></h3><div class="bars">' +
+    ser.map(function(x){ return '<div class="g' + (x.k === nowK ? ' now' : '') + '" title="' + x.k + ': production ' + php(x.prod) + ', spending ' + php(x.exp) + (x.coll != null ? ', collections ' + php(x.coll) : '') + '">' +
+      '<div class="b" style="background:#3CC29A;height:' + (x.prod / mx * 100) + '%"></div><div class="b" style="background:#2E5F8F;height:' + (x.exp / mx * 100) + '%"></div>' +
+      (x.coll != null ? '<div class="b" style="background:#F2B33D;height:' + (x.coll / mx * 100) + '%"></div>' : '') + '</div>'; }).join('') +
+    '</div><div class="barlbl">' + ser.map(function(x){ return '<div>' + (longP ? new Date(x.k + '-01T00:00:00').toLocaleDateString('en-PH', { month:'short' }) : Number(x.k.slice(8))) + '</div>'; }).join('') + '</div></div>';
+  // all periods at a glance
+  var rows = [['Production'], ['Production value (estimate)', function(p){ return php(p.cur.prod.value); }], ['Shift logs', function(p){ return nf(p.cur.prod.logs); }],
+    ['Productive hours', function(p){ return nf(p.cur.prod.productive_h, 1); }], ['Standby hours', function(p){ return nf(p.cur.prod.standby_h, 1); }],
+    ['Downtime hours', function(p){ return nf(p.cur.prod.down_h, 1); }], ['Loads', function(p){ return nf(p.cur.prod.loads); }], ['Tonnage', function(p){ return nf(p.cur.prod.tons); }]];
+  if (D.can.prod) rows.push(['Fleet PA', function(p){ return p.fleet ? pctv(p.fleet.PA) : '—'; }], ['Fleet UA', function(p){ return p.fleet ? pctv(p.fleet.UA) : '—'; }]);
+  rows.push(['Money'], ['Spending', function(p){ return php(p.cur.exp.total); }], ['Expense entries', function(p){ return nf(p.cur.exp.count); }],
+    ['Awaiting approval', function(p){ return p.cur.exp.pending ? php(p.cur.exp.pending_amount) : '—'; }]);
+  if (D.can.bill) rows.push(['Billed (net of VAT)', function(p){ return php(p.cur.bill.net); }], ['Collections', function(p){ return php(p.cur.coll.amount); }]);
+  rows.push(['Cash in', function(p){ return php(p.cur.cash.cash_in); }], ['Cash out', function(p){ return php(p.cur.cash.cash_out); }], ['Net cash', function(p){ return php(p.cur.cash.net); }]);
+  if (D.can.fs) rows.push(['Results (draft)'], ['Revenue (billed)', function(p){ return php(p.fs.revenue); }], ['Net income', function(p){ return php(p.fs.net_income); }], ['Net margin', function(p){ return pctv(p.fs.margin); }]);
+  h += '<div class="panel"><h3>All periods at a glance · as of ' + pfDate_(D.as_of) + ' <span class="muted" style="font-size:13px">(click a column to open it)</span></h3><div class="tablewrap"><table class="glance"><thead><tr><th></th>' +
+    D.periods.map(function(p){ return '<th class="' + (p.key === PF.key ? 'pfsel' : '') + '" onclick="pfSel(\'' + p.key + '\')">' + p.label + '<div class="muted" style="font-weight:400;font-size:11px;text-transform:none;letter-spacing:0">' + rngTxt(p.from, p.to) + '</div></th>'; }).join('') + '</tr></thead><tbody>' +
+    rows.map(function(r){ if (!r[1]) return '<tr class="grp"><td colspan="6">' + r[0] + '</td></tr>';
+      return '<tr><td>' + r[0] + '</td>' + D.periods.map(function(p){ return '<td class="' + (p.key === PF.key ? 'pfsel' : '') + '">' + r[1](p) + '</td>'; }).join('') + '</tr>'; }).join('') +
+    '</tbody></table></div></div>';
+  // transactions
+  h += '<div class="panel"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><h3 style="margin:0">Transactions · ' + esc(P.label) + ' (' + rngTxt(P.from, P.to) + ')</h3>' +
+       '<div class="row" style="gap:8px"><select id="pfTxType" style="width:auto" onchange="renderTx()"><option value="">All types</option></select><input id="pfTxQ" placeholder="Search…" style="width:200px" oninput="renderTx()"></div></div><div id="pfTx"><p class="muted">Loading…</p></div></div>';
+  h += '<p class="muted" style="font-size:12.5px">' + esc(D.note) + ' Currency: PHP.</p>';
+  $('pfBody').innerHTML = h;
+  var want = P.from + '|' + P.to;
+  if (PF.tx && PF.txFor === want) renderTx();
+  else call('periodTransactions', [S.token, P.from, P.to], function(t){ PF.tx = t; PF.txFor = want; renderTx(); }, function(m){ $('pfTx').innerHTML = '<div class="msg err">' + esc(m) + '</div>'; });
+}
+function renderTx(){
+  var T = PF.tx, el = $('pfTx'); if (!T || !el) return;
+  var sel = $('pfTxType'), cur = sel.value, types = {};
+  T.rows.forEach(function(r){ types[r.type] = (types[r.type] || 0) + 1; });
+  if (sel.options.length === 1) Object.keys(types).sort().forEach(function(k){ var o = document.createElement('option'); o.value = k; o.textContent = k + ' (' + types[k] + ')'; sel.appendChild(o); });
+  var q = ($('pfTxQ').value || '').toLowerCase();
+  var rows = T.rows.filter(function(r){ return (!cur || r.type === cur) && (!q || (r.ref + ' ' + r.party + ' ' + r.desc + ' ' + r.status).toLowerCase().indexOf(q) > -1); });
+  var tin = 0, tout = 0, tv = 0;
+  rows.forEach(function(r){ tin += r.in_ || 0; tout += r.out || 0; if (r.type === 'Shift log') tv += r.value || 0; });
+  var shown = rows.slice(0, PF.txMore ? 600 : 150);
+  el.innerHTML = (rows.length ? '<p class="muted" style="margin:10px 0">' + rows.length + ' transaction(s)' + (T.count > T.rows.length ? ' (first ' + T.rows.length + ' of ' + T.count + ' loaded)' : '') +
+      ' · In <span class="tx-in">' + php(tin) + '</span> · Out <span class="tx-out">' + php(tout) + '</span>' + (tv ? ' · Production value ' + php(tv) : '') + '</p>' +
+    '<div class="tablewrap"><table><thead><tr><th>Date</th><th>Type</th><th>Reference</th><th>Unit / party</th><th>Details</th><th style="text-align:right">In</th><th style="text-align:right">Out</th><th style="text-align:right">Value</th><th>Status</th></tr></thead><tbody>' +
+    shown.map(function(r){ return '<tr><td>' + r.date + '</td><td>' + esc(r.type) + '</td><td>' + esc(r.ref) + (r.src === 'test' ? ' <span class="muted">(test)</span>' : r.src === '2026-import' ? ' <span class="muted">(2026)</span>' : '') +
+      '</td><td>' + esc(r.party) + '</td><td>' + esc(r.desc) + '</td><td style="text-align:right" class="tx-in">' + (r.in_ ? peso(r.in_) : '') + '</td><td style="text-align:right" class="tx-out">' + (r.out ? peso(r.out) : '') +
+      '</td><td style="text-align:right">' + (r.value != null ? peso(r.value) : '') + '</td><td>' + esc(r.status || '') + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+    (rows.length > shown.length ? '<button class="btn ghost small" style="margin-top:10px" onclick="PF.txMore=true;renderTx()">Show more</button>' : '')
+    : '<p class="muted" style="margin:10px 0">No transactions in this period.</p>');
+}
+
+/* ---------- financial statements ---------- */
+function openFS(){ show('scrFS'); fsPreset(); loadFS(); }
+function fsPreset(){
+  var t = S.boot.today, y = t.slice(0,4), m = Number(t.slice(5,7)), p = $('fsPreset').value, f, to = t;
+  if (p === 'mtd') f = t.slice(0,8) + '01';
+  else if (p === 'lm') { var d = new Date(+y, m - 2, 1), e = new Date(+y, m - 1, 0); f = fmtD(d); to = fmtD(e); }
+  else if (p === 'qtd') f = y + '-' + ('0' + (Math.floor((m-1)/3)*3+1)).slice(-2) + '-01';
+  else if (p === 'y26') { f = '2026-01-01'; to = '2026-12-31' < t ? '2026-12-31' : t; }
+  else if (p === 'ytd') f = y + '-01-01';
+  else return;
+  $('fsFrom').value = f; $('fsTo').value = to;
+}
+function fmtD(d){ return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+function loadFS(){
+  msg('fsMsg');
+  call('financialStatements', [S.token, { from:$('fsFrom').value, to:$('fsTo').value }], function(r){
+    var I = r.is, row = function(n, v, cls, ind){ return '<tr class="'+(cls||'')+'"><td class="'+(ind?'i':'')+'">'+n+'</td><td class="num">'+(v==null?'':peso(v))+'</td></tr>'; };
+    var lines = function(a){ return a.map(function(l){ return row(esc(l.code + ' ' + l.name), l.amount, '', true); }).join(''); };
+    var h = '<p class="muted">' + esc(r.basis) + '</p>';
+    h += '<div class="card"><h2>Income Statement · ' + esc(r.from) + ' to ' + esc(r.to) + '</h2><table class="fs">' +
+      row('Revenue', null, 'h') + lines(I.revenue) + row('Total revenue', I.total_revenue, 't') +
+      row('Direct costs', null, 'h') + lines(I.direct) + row('Total direct costs', I.total_direct, 't') +
+      row('GROSS PROFIT', I.gross_profit, 'h') +
+      row('Operating expenses', null, 'h') + lines(I.opex) + row('Total operating expenses', I.total_opex, 't') +
+      row('OPERATING INCOME', I.operating_income, 'h') +
+      row('Finance costs', null, 'h') + lines(I.finance) + row('Total finance costs', I.total_finance, 't') +
+      row('NET INCOME (before tax)', I.net_income, 'h') + (I.margin == null ? '' : row('Net margin', null, '') .replace('</td></tr>', I.margin.toFixed(1) + '%</td></tr>')) + '</table></div>';
+    var C = r.cash;
+    h += '<div class="card"><h2>Cash Flow Summary (cash basis)</h2><table class="fs">' +
+      row('Collections from customers', C.collections, '', true) + row('Loan proceeds received', C.loan_proceeds, '', true) + row('Cash advances returned', C.advances_returned, '', true) +
+      row('Total cash in', C.total_in, 't') + row('Payments (all expenses incl. loans, amortization, advances)', -C.payments, '', true) + (C.dividends ? row('Dividends paid to shareholders', -C.dividends, '', true) : '') + row('NET CASH FLOW', C.net, 'h') + '</table></div>';
+    var B = r.bs;
+    h += '<div class="card"><h2>Balance Sheet Items · as of ' + esc(B.as_of) + '</h2><table class="fs">' +
+      row('Assets', null, 'h') + row('Accounts receivable', B.receivables, '', true) + row('Creditable withholding tax (from invoices, to verify with 2307s)', B.creditable_wht, '', true) +
+      row('Advances to employees (unliquidated)', B.advances, '', true) + row('Heavy equipment at cost', B.equipment_cost, '', true) + row('Less accumulated depreciation', -B.accumulated_dep, '', true) +
+      row('Liabilities', null, 'h') + row('Loans payable (principal)', B.loans_payable, '', true) + row('Interest payable (unpaid)', B.interest_payable, '', true) + '</table>' +
+      '<p class="muted">Cash balances and equity need opening balances (as of go-live) from the accountant before a full balance sheet can be produced.</p></div>';
+    var mk = Object.keys(r.memo);
+    if (mk.length) h += '<div class="card"><h2>Notes</h2><table class="fs">' + mk.map(function(k){ return row(esc(k), r.memo[k], '', true); }).join('') + '</table></div>';
+    $('fsBody').innerHTML = h;
+  }, function(m){ msg('fsMsg','err',esc(m)); });
+}
+
+/* ---------- master lists ---------- */
+var ML = { meta:null, rows:[], editing:null };
+function openMasters(){
+  show('scrMasters');
+  call('getMasterMeta', [S.token], function(m){
+    ML.meta = m;
+    var cur = $('mlTable').value;
+    $('mlTable').innerHTML = Object.keys(m.masters).map(function(k){ return '<option value="'+k+'"'+(k===cur?' selected':'')+'>'+esc(m.masters[k].label)+'</option>'; }).join('');
+    loadMaster();
+  });
+}
+function curM(){ return ML.meta.masters[$('mlTable').value]; }
+function loadMaster(){
+  var t = $('mlTable').value, M = curM();
+  call('listMaster', [S.token, t], function(rows){
+    ML.rows = rows; masterForm();
+    var cols = M.fields.slice(0, 6);
+    $('mlHead').innerHTML = '<tr>' + cols.map(function(f){ return '<th>'+esc(f.label.split(' (')[0])+'</th>'; }).join('') + '<th></th></tr>';
+    $('mlBody').innerHTML = rows.map(function(r, i){
+      var off = r.active === false || (r.effective_to && r.effective_to < S.boot.today);
+      return '<tr'+(off?' style="opacity:.5"':'')+'>' + cols.map(function(f){
+        var v = r[f.k]; if (f.type === 'bool') v = v === true ? 'Yes' : 'No'; return '<td>'+esc(v)+'</td>'; }).join('') +
+        '<td><button class="btn ghost small" onclick="masterForm('+i+')">Edit</button></td></tr>';
+    }).join('') || '<tr><td class="muted">No records.</td></tr>';
+  });
+}
+function masterForm(i){
+  var M = curM(), r = (i === undefined) ? null : ML.rows[i], refs = ML.meta.refs;
+  ML.editing = r;
+  $('mfTitle').textContent = r ? 'Edit ' + r[M.key] + (M.appendOnly ? ' — only end date and notes can change. For a new value, add a new rate.' : '') : 'Add new';
+  $('mfFields').innerHTML = M.fields.map(function(f){
+    var v = r ? r[f.k] : (f.dflt !== undefined ? f.dflt : '');
+    if (v === null || v === undefined) v = '';
+    var lock = f.auto || (r && M.appendOnly && f.fixed) || (r && !M.autoId && f.k === M.key);
+    if (f.auto && !r) return '';
+    var lbl = '<label>'+esc(f.label)+(f.req && !lock ? ' <span class="req">*</span>' : '')+'</label>';
+    var inp;
+    if (lock) inp = '<input id="mf_'+f.k+'" value="'+esc(f.type==='bool'?(v===true?'Yes':'No'):v)+'" readonly>';
+    else if (f.type === 'bool') inp = '<select id="mf_'+f.k+'"><option value="true"'+(v===true?' selected':'')+'>Yes</option><option value="false"'+(v!==true?' selected':'')+'>No</option></select>';
+    else if (f.options || f.ref) {
+      var opts = f.options || refs[f.ref] || [];
+      inp = '<select id="mf_'+f.k+'"><option value="">'+(f.req?'— choose —':'(none / all)')+'</option>' + opts.map(function(o){ return '<option'+(String(o)===String(v)?' selected':'')+'>'+esc(o)+'</option>'; }).join('') + '</select>';
+    } else inp = '<input id="mf_'+f.k+'" '+(f.type==='date'?'type="date"':(f.type?'inputmode="decimal"':''))+' value="'+esc(v)+'">';
+    return '<div>'+lbl+inp+'</div>';
+  }).join('');
+  msg('mfMsg');
+}
+function saveMaster(){
+  var M = curM(), d = {};
+  M.fields.forEach(function(f){ var el = $('mf_'+f.k); if (el) d[f.k] = el.value; });
+  if (ML.editing) d[M.key] = ML.editing[M.key];
+  call('saveMaster', [S.token, $('mlTable').value, d, !ML.editing], function(res){
+    if (!res.ok) return msg('mfMsg','err','Please fix:' + list(res.errors));
+    var m = res.message; openMasters(); setTimeout(function(){ msg('mfMsg','ok',esc(m)); }, 50);
+    boot(true);   // refresh dropdowns with the new master data
+  }, function(m){ msg('mfMsg','err',esc(m)); });
+}
+
+/* ---------- users ---------- */
+function loadUsers(){
+  call('listUsers', [S.token], function(rows){
+    S.urows = rows;
+    $('ulBody').innerHTML = rows.map(function(u){
+      var st = !u.active ? '<span class="pill Void">Inactive</span>' : u.locked ? '<span class="pill Returned">Locked</span>' :
+               u.must_change_pin ? '<span class="pill Submitted">Password change pending</span>' : '<span class="pill Approved">Active</span>';
+      return '<tr><td>'+esc(u.username)+'</td><td>'+esc(u.email||'')+'</td><td>'+esc(u.full_name)+'</td><td>'+esc(u.role)+'</td><td>'+st+'</td><td class="muted">'+esc(u.last_login||'—')+
+        '</td><td style="white-space:nowrap"><button class="btn ghost small" onclick="editUser(\''+esc(u.user_id)+'\')">Edit</button> '+
+        '<button class="btn ghost small" onclick="resetPin(\''+esc(u.user_id)+'\',\''+esc(u.username)+'\')">Reset password</button></td></tr>';
+    }).join('');
+  });
+}
+function clearUserForm(){ ['user_id','username','email','full_name','role','operator_id'].forEach(function(k){ $('uf_'+k).value=''; }); $('uf_active').value='true'; $('wrapUfOp').classList.add('hidden'); msg('ufMsg'); }
+function editUser(id){
+  var u = S.urows.filter(function(x){ return x.user_id === id; })[0]; if (!u) return;
+  ['user_id','username','email','full_name','role','operator_id'].forEach(function(k){ $('uf_'+k).value = u[k] || ''; });
+  $('uf_active').value = String(u.active); $('wrapUfOp').classList.toggle('hidden', u.role !== 'Operator'); msg('ufMsg'); window.scrollTo(0,0);
+}
+function pinBox(user, pin){ return 'Temporary password for <b>'+esc(user)+'</b>: <b style="font-size:20px;letter-spacing:2px;font-family:monospace">'+esc(pin)+
+  '</b><br>Give it to the user privately. It is shown only once. They must change it at first login.'; }
+function saveUser(){
+  var d = { user_id:$('uf_user_id').value, username:$('uf_username').value, email:$('uf_email').value, full_name:$('uf_full_name').value,
+            role:$('uf_role').value, operator_id:$('uf_operator_id').value, active:$('uf_active').value === 'true' };
+  call('saveUser', [S.token, d], function(res){
+    if (!res.ok) return msg('ufMsg','err','Please fix:' + list(res.errors));
+    var u = d.username; clearUserForm();
+    msg('ufMsg','ok', esc(res.message) + (res.tempPin ? '<br>' + pinBox(u, res.tempPin) : ''));
+    loadUsers();
+  }, function(m){ msg('ufMsg','err',esc(m)); });
+}
+function resetPin(id, uname){
+  if (!confirm('Reset the password for ' + uname + '? Their current password stops working.')) return;
+  call('resetUserPin', [S.token, id], function(res){ msg('ufMsg','ok', pinBox(uname, res.tempPin)); window.scrollTo(0,0); loadUsers(); },
+       function(m){ msg('ufMsg','err',esc(m)); });
+}
+
+/* ---------- Owner data tools ---------- */
+function loadXlsx(cb){
+  if (window.XLSX) return cb();
+  var sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+  sc.onload = cb; sc.onerror = function(){ msg('impMsg','err','Could not load the Excel reader. Check the internet connection.'); };
+  document.head.appendChild(sc);
+}
+function import2026(){
+  var f = $('impFile').files[0];
+  if (!f) return msg('impMsg','err','Choose FSESC_2026_Import.xlsx first.');
+  if (!confirm('Import 2026 history from ' + f.name + '? Rows already in the database are skipped.')) return;
+  msg('impMsg','warn','Reading ' + esc(f.name) + '…');
+  loadXlsx(function(){
+    var rd = new FileReader();
+    rd.onload = function(){
+      var wb = XLSX.read(new Uint8Array(rd.result), { type:'array' });
+      var tables = ['expenses','shift_logs','activities','invoices','invoice_lines','collections','operators','loans','loan_payments','incentives'];
+      var out = [];
+      (function next(i){
+        if (i >= tables.length) {
+          return call('postImport2026', [S.token], function(c){
+            msg('impMsg','ok','Import finished.' + list(out) + 'Check totals: expenses ' + c.expenses.rows + ' rows · ₱' + peso(c.expenses.amount) +
+              '; production ' + c.activities.rows + ' lines · ' + c.activities.rental_hrs + ' rental hrs · ' + c.activities.loads + ' loads' +
+              '; invoices ' + c.invoices.rows + ' · net ₱' + peso(c.invoices.net) + '; collections ₱' + peso(c.collections.amount) +
+              '; loan payments ' + c.loan_payments.rows + ' · ₱' + peso(c.loan_payments.amount) + '; incentives ' + c.incentives + '.');
+            boot(true);
+          }, function(m){ msg('impMsg','err',esc(m)); });
+        }
+        var t = tables[i], ws = wb.Sheets[t];
+        if (!ws) { out.push(t + ': tab not found'); return next(i + 1); }
+        var rows = XLSX.utils.sheet_to_json(ws, { header:1, raw:true, defval:'' }), h = rows.shift();
+        msg('impMsg','warn','Importing ' + t + ' (' + rows.length + ' rows)…');
+        call('importRows', [S.token, t, h, rows], function(r){ out.push(t + ': ' + r.imported + ' imported, ' + r.skipped + ' skipped'); next(i + 1); },
+             function(m){ msg('impMsg','err', esc(t) + ': ' + esc(m)); });
+      })(0);
+    };
+    rd.readAsArrayBuffer(f);
+  });
+}
+function delVoided(table, id, after){
+  var reason = prompt('Delete ' + id + ' permanently? A copy stays in the audit log.\nReason:');
+  if (reason === null) return;
+  call('deleteVoided', [S.token, table, id, reason], function(r){ alert(r.message); if (after) after(); },
+       function(m){ alert(m); });
+}
+function loadVoided(){
+  var t = $('dvTable').value; if (!t) { $('dvBody').innerHTML = ''; return; }
+  call('listVoided', [S.token, t], function(rows){
+    if (!rows.length) { $('dvBody').innerHTML = '<tr><td class="muted">No voided records.</td></tr>'; return; }
+    var keys = Object.keys(rows[0]).filter(function(k){ return k !== 'id'; });
+    $('dvBody').innerHTML = rows.map(function(r){
+      return '<tr><td><b>' + esc(r.id) + '</b></td>' + keys.map(function(k){ return '<td>' + esc(r[k]) + '</td>'; }).join('') +
+        '<td><button class="btn ghost small" style="color:#b3261e;border-color:#b3261e" onclick="delVoided(\'' + esc(t) + '\',\'' + esc(r.id) + '\',loadVoided)">Delete</button></td></tr>';
+    }).join('');
+  }, function(m){ msg('dvMsg','err',esc(m)); });
+}
+function initVoided(){
+  call('listVoided', [S.token], function(ts){
+    $('dvTable').innerHTML = '<option value="">— choose a list —</option>' + ts.map(function(x){ return '<option value="' + esc(x.table) + '">' + esc(x.label) + '</option>'; }).join('');
+  }, function(){});
+}
+function lock2026(){
+  if (!confirm('Lock every 2026 cutoff period? Nothing dated 2026 can be added, changed or voided after this.')) return;
+  call('lock2026', [S.token], function(r){ msg('impMsg','ok',esc(r.message)); }, function(m){ msg('impMsg','err',esc(m)); });
+}
+
+/* ---------- start ---------- */
+setLogo();
+sb.auth.getSession().then(function(r){
+  if (r && r.data && r.data.session) { S.token = 'sb'; boot(); return; }
+  call('setupStatus', [], function(st){ show(st && st.needsSetup ? 'scrSetup' : 'scrLogin'); }, function(){ show('scrLogin'); });
+});
+</script>
+</body>
+</html>
