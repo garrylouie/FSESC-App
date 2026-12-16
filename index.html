@@ -862,17 +862,31 @@ function apiFetch(fn, args){
 }
 /* Show the last copy of startup data and the dashboard at once (kept on this device per user),
    then refresh from the server and redraw if anything changed. Cleared on logout. */
-var SWR = { getBootData: 1, dashboard: 1 };
+var SWR = {};
+['getBootData','dashboard','periodDashboard','periodTransactions','financialStatements','arAging','availabilityReport',
+ 'listExpenses','listProduction','listGaps','listDowntime','listWorkOrders','pmStatus','maintenanceSummary','listInvoices',
+ 'listLoans','listAdvances','incentivesReport','attendanceSummary','listMaster','getMasterMeta','listUsers','listVoided']
+  .forEach(function(f){ SWR[f] = 1; });
+var NOT_WRITES = { setupStatus: 1, ping: 1, getProduction: 1, getInvoice: 1, getLoan: 1, getAttendance: 1, previewLoanPayment: 1 };
 function swrKey(fn, a, uid){ return 'fsesc-c:' + uid + ':' + fn + ':' + JSON.stringify(a.slice(1)); }
 function swrClear(){ try { Object.keys(localStorage).forEach(function(k){ if (k.indexOf('fsesc-c:') === 0) localStorage.removeItem(k); }); } catch(e){} }
+function swrDirty(){ try { localStorage.setItem('fsesc-dirty', String(Date.now())); } catch(e){} }
+function swrPut(key, j){
+  var v = JSON.stringify({ t: Date.now(), j: j });
+  try { localStorage.setItem(key, v); } catch(e){ swrClear(); try { localStorage.setItem(key, v); } catch(e2){} }
+}
 function swrCall(fn, a, ok, err){
   sb.auth.getSession().then(function(r){
-    var s = r && r.data && r.data.session, uid = s && ((s.user && s.user.id) || String(s.access_token || '').slice(-24)), key = uid ? swrKey(fn, a, uid) : null, cached = null;
-    if (key) { try { cached = localStorage.getItem(key); } catch(e){} }
+    var s = r && r.data && r.data.session, uid = s && ((s.user && s.user.id) || String(s.access_token || '').slice(-24)),
+        key = uid ? swrKey(fn, a, uid) : null, cached = null;
+    if (key) { try {
+      var c = JSON.parse(localStorage.getItem(key) || 'null'), dirty = Number(localStorage.getItem('fsesc-dirty') || 0);
+      if (c && c.t > dirty) cached = c.j;      // after a save, wait for fresh data once
+    } catch(e){} }
     if (cached) { try { if (ok) ok(JSON.parse(cached)); } catch(e){ cached = null; } }
     apiFetch(fn, a).then(function(res){
       var j = JSON.stringify(res);
-      if (key) { try { localStorage.setItem(key, j); } catch(e){} }
+      if (key) swrPut(key, j);
       if (j !== cached && ok) ok(res);
     }, function(e){
       if (!cached || /SESSION_EXPIRED/.test(e && e.message)) { if (err) err(e); else console.error(e); }
@@ -887,7 +901,8 @@ var google = { script: { get run(){
     if (name in o) return o[name];
     return function(){ var a = [].slice.call(arguments);
       if (SWR[name]) return swrCall(name, a, ok, err);
-      apiFetch(name, a).then(function(r){ if (ok) ok(r); }, function(e){ if (err) err(e); else console.error(e); }); };
+      apiFetch(name, a).then(function(r){ if (!NOT_WRITES[name]) swrDirty(); if (ok) ok(r); },
+                             function(e){ if (err) err(e); else console.error(e); }); };
   } });
   return p;
 } } };
