@@ -14,9 +14,9 @@
 <meta name="apple-mobile-web-app-title" content="FSESC">
 <base target="_top">
 <meta charset="utf-8">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+  @font-face { font-family:"Inter"; src:url("fonts/inter-latin.woff2") format("woff2"); font-weight:100 900; font-style:normal; font-display:swap; }
   :root { --navy:#26323F; --navy2:#3A4A5C; --gold:#F2B33D; --bg:#F2F5F8; --card:#fff;
           --text:#26323F; --muted:#7B8794; --line:#E5EAF0; --ok:#1F9D74; --warn:#C27C0E; --bad:#D64545;
           --green:#3CC29A; --green2:#2FAE88; --greenbg:#E8F7F2; --side:#28333F; --side2:#46525F; }
@@ -847,7 +847,7 @@
 <script>
 /* ---------- Supabase transport (replaces google.script.run; same call style) ---------- */
 var sb = window.supabase.createClient(FSESC_CFG.url, FSESC_CFG.key, { auth: { persistSession: true, storageKey: 'fsesc-auth' } });
-function apiFetch(fn, args){
+function apiFetchV(fn, args){
   return sb.auth.getSession().then(function(r){
     var tok = r && r.data && r.data.session ? r.data.session.access_token : null;
     return fetch(FSESC_CFG.url + '/functions/v1/fsesc-api', { method:'POST',
@@ -857,39 +857,110 @@ function apiFetch(fn, args){
     return res.json().catch(function(){ throw new Error('Server error (' + res.status + '). Please try again.'); });
   }).then(function(j){
     if (!j || j.ok !== true) throw new Error((j && j.error) || 'Server error. Please try again.');
-    return j.result;
+    noteDv(j.dv);
+    return { result: j.result, dv: Number(j.dv) || 0 };
   });
 }
-/* Show the last copy of startup data and the dashboard at once (kept on this device per user),
-   then refresh from the server and redraw if anything changed. Cleared on logout. */
+function apiFetch(fn, args){ return apiFetchV(fn, args).then(function(r){ return r.result; }); }
+/* Device copy of every screen (local-first, like an offline app): a screen opens from this device at once, with no server call,
+   while its copy is current. The server sends a data version with every reply; any change by anyone raises it. Copies are
+   refreshed in the background after a save, when the app comes back into view, and every 2 minutes (a tiny version check).
+   Kept in this browser's IndexedDB per user; cleared on logout and password change. */
 var SWR = {};
 ['getBootData','dashboard','periodDashboard','periodTransactions','financialStatements','arAging','availabilityReport',
  'listExpenses','listProduction','listGaps','listDowntime','listWorkOrders','pmStatus','maintenanceSummary','listInvoices',
  'listLoans','listAdvances','incentivesReport','attendanceSummary','listMaster','getMasterMeta','listUsers','listVoided']
   .forEach(function(f){ SWR[f] = 1; });
-var NOT_WRITES = { setupStatus: 1, ping: 1, getProduction: 1, getInvoice: 1, getLoan: 1, getAttendance: 1, previewLoanPayment: 1 };
-function swrKey(fn, a, uid){ return 'fsesc-c:' + uid + ':' + fn + ':' + JSON.stringify(a.slice(1)); }
-function swrClear(){ try { Object.keys(localStorage).forEach(function(k){ if (k.indexOf('fsesc-c:') === 0) localStorage.removeItem(k); }); } catch(e){} }
-function swrDirty(){ try { localStorage.setItem('fsesc-dirty', String(Date.now())); } catch(e){} }
-function swrPut(key, j){
-  var v = JSON.stringify({ t: Date.now(), j: j });
-  try { localStorage.setItem(key, v); } catch(e){ swrClear(); try { localStorage.setItem(key, v); } catch(e2){} }
+var NOT_WRITES = { setupStatus: 1, ping: 1, dataVersion: 1, getProduction: 1, getInvoice: 1, getLoan: 1, getAttendance: 1, previewLoanPayment: 1 };
+var CC = { mem: {}, uid: null, dv: 0, wdv: 0, nav: 0, navT: 0, inflight: {}, last: {}, db: null, ready: null, t: null };
+function ccDay(){ return new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10); }   // Manila date: date-based figures renew daily
+function ccIdb(){
+  if (!CC.db) CC.db = new Promise(function(res){ try {
+    var r = indexedDB.open('fsesc-cache', 1);
+    r.onupgradeneeded = function(){ r.result.createObjectStore('c', { keyPath: 'k' }); };
+    r.onsuccess = function(){ res(r.result); }; r.onerror = function(){ res(null); };
+  } catch(e){ res(null); } });
+  return CC.db;
 }
+function ccStore(mode, f){
+  return ccIdb().then(function(d){ if (!d) return null; return new Promise(function(res){ try {
+    var t = d.transaction('c', mode), out = f(t.objectStore('c'));
+    t.oncomplete = function(){ res(out && out.result); }; t.onerror = t.onabort = function(){ res(null); };
+  } catch(e){ res(null); } }); });
+}
+function ccUid(){
+  if (CC.uid) return Promise.resolve(CC.uid);
+  return sb.auth.getSession().then(function(r){ var s = r && r.data && r.data.session;
+    CC.uid = s ? ((s.user && s.user.id) || String(s.access_token || '').slice(-24)) : null; return CC.uid; });
+}
+function ccReady(){
+  if (!CC.ready) CC.ready = ccUid().then(function(uid){ if (!uid) { CC.ready = null; return; }
+    return ccStore('readonly', function(s){ return s.getAll(); }).then(function(rows){
+      (rows || []).forEach(function(e){ if (e.uid === uid) CC.mem[e.k] = e; }); }); });
+  return CC.ready || Promise.resolve();
+}
+function ccPut(e){
+  CC.mem[e.k] = e; ccStore('readwrite', function(s){ s.put(e); });
+  var ks = Object.keys(CC.mem); if (ks.length <= 120) return;
+  ks.sort(function(a, b){ return CC.mem[a].used - CC.mem[b].used; });
+  var drop = ks.slice(0, ks.length - 100); drop.forEach(function(k){ delete CC.mem[k]; });
+  ccStore('readwrite', function(s){ drop.forEach(function(k){ s.delete(k); }); });
+}
+function swrClear(){
+  CC.mem = {}; CC.uid = null; CC.ready = null; CC.dv = 0; CC.wdv = 0; CC.last = {};
+  ccStore('readwrite', function(s){ s.clear(); });
+  try { Object.keys(localStorage).forEach(function(k){ if (k.indexOf('fsesc-c:') === 0 || k === 'fsesc-dirty') localStorage.removeItem(k); }); } catch(e){}
+}
+function noteDv(v){
+  v = Number(v) || 0; if (v <= CC.dv) return;
+  var was = CC.dv; CC.dv = v; clearTimeout(CC.t); CC.t = setTimeout(ccRefresh, was ? 300 : 1500);
+}
+function ccCurrent(l){ return l && (l.nav === CC.nav || (l.nav === CC.nav - 1 && CC.navT - l.t < 1500)); }   // still the screen on view
+function ccFetch(key, fn, a){                 // one request per screen at a time; keeps the copy
+  if (CC.inflight[key]) return CC.inflight[key];
+  return CC.inflight[key] = apiFetchV(fn, a).then(function(r){
+    delete CC.inflight[key];
+    var old = CC.mem[key], j = JSON.stringify(r.result);
+    if (CC.uid) ccPut({ k: key, uid: CC.uid, fn: fn, a: a, dv: r.dv, day: ccDay(), j: j, used: old ? old.used : Date.now() });
+    return { res: r.result, j: j };
+  }, function(e){ delete CC.inflight[key]; throw e; });
+}
+function ccRefresh(){                          // background: bring the most used screens up to date, two at a time
+  if (!CC.uid || !navigator.onLine) return;
+  var day = ccDay(), ks = Object.keys(CC.mem).filter(function(k){ var e = CC.mem[k]; return (e.dv !== CC.dv || e.day !== day) && !CC.inflight[k]; })
+    .sort(function(a, b){ return CC.mem[b].used - CC.mem[a].used; }).slice(0, 12), i = 0;
+  function next(){
+    if (i >= ks.length) return; var k = ks[i++], e = CC.mem[k]; if (!e) return next();
+    var before = e.j;
+    ccFetch(k, e.fn, e.a).then(function(o){
+      var l = CC.last[k];
+      if (o.j !== before && l && !l.fg && ccCurrent(l) && l.ok) { try { l.ok(JSON.parse(o.j)); } catch(x){} }   // redraw the screen on view
+      next();
+    }, next);
+  }
+  next(); next();
+}
+function ccCheck(){ if (CC.uid && !document.hidden && navigator.onLine) apiFetchV('dataVersion', []).catch(function(){}); }
+document.addEventListener('visibilitychange', function(){ if (!document.hidden) ccCheck(); });
+window.addEventListener('online', ccCheck);
+setInterval(ccCheck, 120000);
 function swrCall(fn, a, ok, err){
-  sb.auth.getSession().then(function(r){
-    var s = r && r.data && r.data.session, uid = s && ((s.user && s.user.id) || String(s.access_token || '').slice(-24)),
-        key = uid ? swrKey(fn, a, uid) : null, cached = null;
-    if (key) { try {
-      var c = JSON.parse(localStorage.getItem(key) || 'null'), dirty = Number(localStorage.getItem('fsesc-dirty') || 0);
-      if (c && c.t > dirty) cached = c.j;      // after a save, wait for fresh data once
-    } catch(e){} }
-    if (cached) { try { if (ok) ok(JSON.parse(cached)); } catch(e){ cached = null; } }
-    apiFetch(fn, a).then(function(res){
-      var j = JSON.stringify(res);
-      if (key) swrPut(key, j);
-      if (j !== cached && ok) ok(res);
-    }, function(e){
-      if (!cached || /SESSION_EXPIRED/.test(e && e.message)) { if (err) err(e); else console.error(e); }
+  ccReady().then(function(){
+    if (!CC.uid) return apiFetch(fn, a).then(function(r){ if (ok) ok(r); }, function(e){ if (err) err(e); else console.error(e); });
+    var key = fn + ':' + JSON.stringify(a.slice(1)), e = CC.mem[key], shown = null,
+        rec = CC.last[key] = { ok: ok, nav: CC.nav, t: Date.now(), fg: false };
+    if (e && e.dv >= CC.wdv) {                   // after your own save, a copy older than the save is not shown
+      shown = e.j; e.used = Date.now(); ccStore('readwrite', function(s){ s.put(e); });
+      try { if (ok) ok(JSON.parse(shown)); } catch(x){ shown = null; }
+      if (shown && CC.dv && e.dv === CC.dv && e.day === ccDay()) return;     // current copy: no server call at all
+    }
+    rec.fg = true;
+    ccFetch(key, fn, a).then(function(o){
+      rec.fg = false;
+      if (o.j !== shown && ok) ok(o.res);
+    }, function(x){
+      rec.fg = false;
+      if (!shown || /SESSION_EXPIRED/.test(x && x.message)) { if (err) err(x); else console.error(x); }
     });
   });
 }
@@ -901,12 +972,11 @@ var google = { script: { get run(){
     if (name in o) return o[name];
     return function(){ var a = [].slice.call(arguments);
       if (SWR[name]) return swrCall(name, a, ok, err);
-      apiFetch(name, a).then(function(r){ if (!NOT_WRITES[name]) swrDirty(); if (ok) ok(r); },
-                             function(e){ if (err) err(e); else console.error(e); }); };
+      apiFetchV(name, a).then(function(r){ if (!NOT_WRITES[name]) CC.wdv = Math.max(CC.wdv, r.dv); if (ok) ok(r.result); },
+                              function(e){ if (err) err(e); else console.error(e); }); };
   } });
   return p;
 } } };
-
 /* ---------- state ---------- */
 var S = { token:null, user:null, boot:null, rows:[] };
 var store = { get:function(k){ try{return sessionStorage.getItem(k);}catch(e){return null;} },
@@ -925,6 +995,7 @@ var TITLES = { scrHome:['Home','Home'], scrDash:['Home','Dashboard'], scrExpForm
   scrLogin:['',''], scrPin:['',''], scrSetup:['',''] };
 var NAV_OF = {};
 function show(id){
+  CC.nav++; CC.navT = Date.now();
   if (id === 'scrHome' && S.boot && has('dash.view') && !show._dash) { show._dash = true; openDash(); show._dash = false; return; }
   document.body.classList.toggle('auth', id === 'scrLogin' || id === 'scrPin' || id === 'scrSetup');
   var t = TITLES[id] || ['', ''];

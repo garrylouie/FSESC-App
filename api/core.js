@@ -237,8 +237,17 @@ const WRITE_RE = /^(save|void|approve|verify|issue|prepare|rebuild|finalize|impo
 const READ_NATIVE = ['listUsers', 'listVoided'];
 class NeedsExclusive extends Error {}
 
+/* Every reply carries the data version (sum of table versions, read in the same transaction). The browser keeps a copy
+   of each screen with the version it was made at, and opens it from the device without a server call while it is current. */
 async function run(ctx, fn, args, exclusive) {
   return ctx.sql.begin(async tx => {
+    const result = await runIn(tx, ctx, fn, args, exclusive);
+    const [{ dv }] = await tx.unsafe('select coalesce(sum(ver), 0)::text as dv from public.app_tblver');
+    return { result, dv };
+  });
+}
+async function runIn(tx, ctx, fn, args, exclusive) {
+  {
     // Saves take the lock alone; reads share it, so several screens can load at the same time.
     await tx.unsafe(exclusive ? `select pg_advisory_xact_lock(${LOCK_KEY})` : `select pg_advisory_xact_lock_shared(${LOCK_KEY})`);
     if (fn === 'ping') { const r = await loadAll(tx); return { ok: true, reloaded: r.reloaded }; }
@@ -259,6 +268,7 @@ async function run(ctx, fn, args, exclusive) {
       if (u[0].active !== true) throw new Error('This user is inactive. Ask the Owner.');
       me = u[0];
     }
+    if (fn === 'dataVersion') return null;            // only the version, sent with every reply
     if (fn === 'listVoided' || fn === 'deleteVoided') {
       if (fn === 'deleteVoided' && !exclusive) throw new NeedsExclusive();
       return deleteNative(tx, me, fn, args || []);
@@ -279,7 +289,7 @@ async function run(ctx, fn, args, exclusive) {
     }
     await flush(tx, eng);
     return out === undefined ? null : out;
-  });
+  }
 }
 
 /**
@@ -289,11 +299,11 @@ async function run(ctx, fn, args, exclusive) {
  */
 export async function handle(ctx, fn, args) {
   try {
-    let result;
+    let r;
     const exclusive = WRITE_RE.test(fn);
-    try { result = await run(ctx, fn, args, exclusive); }
-    catch (e) { if (e instanceof NeedsExclusive) result = await run(ctx, fn, args, true); else throw e; }
-    return { status: 200, body: { ok: true, result } };
+    try { r = await run(ctx, fn, args, exclusive); }
+    catch (e) { if (e instanceof NeedsExclusive) r = await run(ctx, fn, args, true); else throw e; }
+    return { status: 200, body: { ok: true, result: r.result, dv: r.dv } };
   } catch (e) {
     return { status: 200, body: { ok: false, error: (e && e.message) || String(e) } };
   }

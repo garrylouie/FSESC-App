@@ -1,9 +1,9 @@
 /* FSESC service worker: keeps the app's own files on the device so it opens at once.
    Files are served from the device and refreshed in the background, so a new version shows on the next open.
    Data calls (Supabase) are never cached here. */
-const CACHE = 'fsesc-shell-v1';
+const CACHE = 'fsesc-shell-v2';
 const SHELL = ['./', 'index.html', 'lib/supabase.js', 'lib/591.supabase.js', 'manifest.webmanifest',
-  'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png'];
+  'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png', 'fonts/inter-latin.woff2'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
