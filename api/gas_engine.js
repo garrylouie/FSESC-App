@@ -3504,7 +3504,8 @@ export function createEngine(ENV) {
         'emergency_contact', 'emergency_no', 'sss_no', 'philhealth_no', 'pagibig_no', 'tin', 'pay_type', 'rate', 'allowance'],
       cash_accounts: ['bank_name', 'account_ref', 'notes'] };
     Object.keys(EXT).forEach(function (t) { EXT[t].forEach(function (c) { if (SCHEMA[t].indexOf(c) < 0) SCHEMA[t].push(c); }); });
-    var NEW = { board_members: 1, projects: 1, revenue_categories: 1, shifts: 1, holidays: 1, positions: 1, suppliers: 1, permits: 1 };
+    var NEW = { board_members: 1, projects: 1, revenue_categories: 1, shifts: 1, holidays: 1, positions: 1, suppliers: 1, permits: 1,
+                gov_contributions: 1, spare_parts: 1, fuel_sources: 1, lenders: 1 };
     Object.keys(NEW).forEach(function (t) { if (!SCHEMA[t]) SCHEMA[t] = Object.keys(TYPES[t] || {}); });
   })();
 
@@ -3624,6 +3625,41 @@ export function createEngine(ENV) {
       { k: 'bank_name', label: 'Bank / provider' },
       { k: 'account_ref', label: 'Account no. (last 4 digits only)' }, ACTIVE_, NOTES_ ] },
 
+    gov_contributions: { group: 'Added lists', label: 'Government contribution tables (SSS, PhilHealth, Pag-IBIG)', key: 'contrib_id', autoId: 'GC', fields: [
+      { k: 'contrib_id', label: 'ID', auto: true },
+      { k: 'agency', label: 'Agency', req: true, options: ['SSS', 'PhilHealth', 'Pag-IBIG'] },
+      { k: 'effective_from', label: 'Effective from', type: 'date', req: true },
+      { k: 'basis', label: 'Basis', req: true, options: ['Fixed amount (salary bracket)', 'Percent of salary'] },
+      { k: 'salary_from', label: 'Salary from (bracket start, or floor for %)', type: 'num' },
+      { k: 'salary_to', label: 'Salary to (bracket end, or ceiling for %; blank = none)', type: 'num' },
+      { k: 'employee_share', label: 'Employee share (PHP, or % if Percent)', type: 'num', req: true },
+      { k: 'employer_share', label: 'Employer share (PHP, or % if Percent)', type: 'num', req: true },
+      { k: 'ec_share', label: 'EC / other employer amount (PHP)', type: 'num' }, ACTIVE_, NOTES_ ] },
+
+    spare_parts: { group: 'Added lists', label: 'Spare parts catalog', key: 'part_no', fields: [
+      { k: 'part_no', label: 'Part no.', req: true },
+      { k: 'description', label: 'Description', req: true },
+      { k: 'uom', label: 'Unit of measure (pc, set, liter, pail…)' },
+      { k: 'equipment_class', label: 'For equipment class (blank = any)', ref: 'class' },
+      { k: 'supplier_id', label: 'Usual supplier', ref: 'supplier' },
+      { k: 'standard_cost', label: 'Standard cost (PHP)', type: 'num' },
+      { k: 'reorder_level', label: 'Reorder level (qty)', type: 'num' }, ACTIVE_, NOTES_ ] },
+
+    fuel_sources: { group: 'Added lists', label: 'Fuel stations & cards', key: 'source_id', autoId: 'FS', fields: [
+      { k: 'source_id', label: 'ID', auto: true },
+      { k: 'name', label: 'Station / card name', req: true },
+      { k: 'kind', label: 'Kind', req: true, options: ['Gas station', 'Fuel card', 'Bulk supplier / tank'] },
+      { k: 'supplier_id', label: 'Supplier (if enrolled)', ref: 'supplier' },
+      { k: 'location', label: 'Location' },
+      { k: 'card_ref', label: 'Card no. (last 4 digits only)' }, ACTIVE_, NOTES_ ] },
+
+    lenders: { group: 'Added lists', label: 'Lenders', key: 'lender_id', autoId: 'LND', fields: [
+      { k: 'lender_id', label: 'Lender ID', auto: true },
+      { k: 'name', label: 'Name (as written on the loans)', req: true },
+      { k: 'lender_type', label: 'Type', req: true, options: ['Bank', 'Financing company', 'Cooperative', 'Individual', 'Related party / stockholder', 'Other'] },
+      { k: 'contact_person', label: 'Contact person' }, { k: 'contact_no', label: 'Contact no.' },
+      { k: 'address', label: 'Address' }, { k: 'tin', label: 'TIN' }, ACTIVE_, NOTES_ ] },
+
     customers: Object.assign({}, OLD_MASTERS_.customers, { group: 'Billing & maintenance setup' }),
     activity_types: Object.assign({}, OLD_MASTERS_.activity_types, { group: 'Billing & maintenance setup' }),
     rates: Object.assign({}, OLD_MASTERS_.rates, { group: 'Billing & maintenance setup' }),
@@ -3643,7 +3679,8 @@ export function createEngine(ENV) {
       customer: read_('customers').map(function (c) { return c.customer_id; }),
       unit: read_('units').filter(function (u) { return u.active === true; }).map(function (u) { return u.unit_no; }),
       position: read_('positions').filter(function (p) { return p.active === true; }).map(function (p) { return p.position; }),
-      department: read_('departments').filter(function (d) { return d.active === true; }).map(function (d) { return d.department; })
+      department: read_('departments').filter(function (d) { return d.active === true; }).map(function (d) { return d.department; }),
+      supplier: read_('suppliers').filter(function (x) { return x.active === true; }).map(function (x) { return x.supplier_id; })
     };
     return { masters: MASTERS, refs: refs };
   }
@@ -3689,6 +3726,13 @@ export function createEngine(ENV) {
     if (table === 'holidays' && rec._date && rows.some(function (r) { return String(r.date).slice(0, 10) === rec._date && r.active === true && (isNew || r.holiday_id !== existing.holiday_id); }))
       errors.push('There is already a holiday on ' + rec._date + '.');
     if (table === 'cash_accounts' && rec.account_ref && !/^\d{4}$/.test(rec.account_ref)) errors.push('Account no.: enter the last 4 digits only.');
+    if (table === 'fuel_sources' && rec.card_ref && !/^\d{4}$/.test(rec.card_ref)) errors.push('Card no.: enter the last 4 digits only.');
+    if (table === 'lenders') idCheck('tin', 'TIN', [9, 12, 14]);
+    if (table === 'gov_contributions') {
+      if (rec.salary_from !== '' && rec.salary_to !== '' && rec.salary_to !== undefined && rec.salary_from !== undefined && rec.salary_to < rec.salary_from) errors.push('Salary to cannot be below salary from.');
+      if (/^Percent/.test(rec.basis || '') && (rec.employee_share > 100 || rec.employer_share > 100)) errors.push('Percent shares cannot be above 100.');
+      if (/^Fixed/.test(rec.basis || '') && rec.salary_from === '') errors.push('A salary bracket needs a Salary from.');
+    }
   }
 
   const API = { approveExpense: approveExpense, approveGaps: approveGaps, approveLiquidation: approveLiquidation, arAging: arAging, attendanceSummary: attendanceSummary, availabilityReport: availabilityReport, dashboard: dashboard, finalizeIncentives: finalizeIncentives, financialStatements: financialStatements, getAttendance: getAttendance, getBootData: getBootData, getInvoice: getInvoice, getLoan: getLoan, getMasterMeta: getMasterMeta, getProduction: getProduction, incentivesReport: incentivesReport, issueInvoice: issueInvoice, listAdvances: listAdvances, listDowntime: listDowntime, listExpenses: listExpenses, listGaps: listGaps, listInvoices: listInvoices, listLoans: listLoans, listMaster: listMaster, listProduction: listProduction, listWorkOrders: listWorkOrders, maintenanceSummary: maintenanceSummary, periodDashboard: periodDashboard, periodTransactions: periodTransactions, pmStatus: pmStatus, prepareInvoice: prepareInvoice, previewLoanPayment: previewLoanPayment, rebuildGaps: rebuildGaps, reopenGaps: reopenGaps, returnExpense: returnExpense, saveAttendance: saveAttendance, saveCollection: saveCollection, saveExpense: saveExpense, saveInvoiceDraft: saveInvoiceDraft, saveLiquidation: saveLiquidation, saveLoan: saveLoan, saveLoanPayment: saveLoanPayment, saveMaster: saveMaster, saveProduction: saveProduction, saveWorkOrder: saveWorkOrder, verifyProduction: verifyProduction, voidCollection: voidCollection, voidExpense: voidExpense, voidIncentives: voidIncentives, voidInvoice: voidInvoice, voidLiquidation: voidLiquidation, voidLoanPayment: voidLoanPayment, voidProduction: voidProduction, voidWorkOrder: voidWorkOrder, lock2026: lock2026Api, dailyGapJob: dailyGapJobApi, importRows: importRowsApi, postImport2026: postImport2026Api };
