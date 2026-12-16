@@ -1150,6 +1150,7 @@ function ctaItems(){
   return [
     { label:'Shift log', on:has('prod.create')||has('prod.create_own'), go:function(){ openProdForm(); } },
     { label:'Expense', on:has('expense.create'), go:function(){ openExpenseForm(); } },
+    { label:'Billing', on:has('bill.prepare'), go:function(){ newBilling(); } },
     { label:'Work order', on:has('maint.create'), go:function(){ openWO(); } },
     { label:'Report a breakdown', on:has('maint.report') && !has('maint.create'), go:function(){ openWO(); } }
   ].filter(function(x){ return x.on; });
@@ -1668,6 +1669,13 @@ function loadBills(){
         '</td><td><button class="btn ghost small" onclick="openInv(\''+esc(i.invoice_id)+'\')">Open</button></td></tr>';
     }).join('') || '<tr><td colspan="11" class="muted">No invoices yet.</td></tr>';
   }, function(m){ msg('blMsg','err',esc(m)); });
+}
+function newBilling(){
+  openBilling();
+  var box = $('prepBox'); box.scrollIntoView({ behavior:'smooth', block:'center' });
+  box.style.transition = 'box-shadow .3s'; box.style.boxShadow = '0 0 0 3px var(--gold)';
+  setTimeout(function(){ box.style.boxShadow = ''; }, 1800);
+  setTimeout(function(){ ($('bpCust').classList.contains('hidden') ? $('bpPeriod') : $('bpCust')).focus(); }, 400);
 }
 function prepareBill(){
   if (!$('bpPeriod').value) return;
