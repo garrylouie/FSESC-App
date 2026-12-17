@@ -6,6 +6,7 @@ Every update gets a version number. It shows in the app (sidebar › "v… · Wh
 
 | Version | Date | What changed | Server engine |
 |---|---|---|---|
+| 1.12.1 | 17 Dec 2026 | Expense category Down payment (type Capital, account 1510): memo line on the income statement, not an expense; counted in cash paid out; migration 20261217000010 | (this release) |
 | 1.12.0 | 17 Dec 2026 | Historical data review (Owner / Board): summary of all imported records by dataset, batch, year and month with review progress; verify / flag / correct records in place (incl. billing lines and shift-log activities) with reason, normal validation, recomputed invoice totals and loan splits, audit log; CSV download; migration 20261217000009 | e276514 (v11) |
 | 1.11.1 | 17 Dec 2026 | Warehouse item coding: item code = type prefix + 4 digits (SP, FL, LB, TB, WS, TL, CN, OF, OT), the key for stock and PRs; part no. = maker's number for spare parts / filters / tires & batteries only (required for spare parts, no duplicates); migration 20261217000008 | 6fbfafe (v10) |
 | 1.11.0 | 17 Dec 2026 | Warehouse module (stock, receipts, issues, returns, opening and physical counts with Owner / Board approval); purchase requests with warehouse stock check before approval (in-stock quantities reserved and issued, only the shortfall can be approved for purchase); fuel truck (customer-supplied diesel in, dispensing out, dip readings, L/h per unit); Warehouse dashboard; Warehouse role; forms F-06 to F-09; migration 20261217000007 | 66a5a9c (v9) |

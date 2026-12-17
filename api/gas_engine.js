@@ -3093,6 +3093,7 @@ export function createEngine(ENV) {
       if (e.status === 'Submitted') pending += amt;
       if (c.category_type === 'Advance') { addMemo('Cash advances given (asset until liquidated)', amt); return; }
       if (c.category_type === 'Distribution') { addMemo('Dividends paid to shareholders (equity, not an expense)', amt); return; }
+      if (c.category_type === 'Capital') { addMemo('Down payments / capital outlays (part of asset cost, not an expense)', amt); return; }
       if (c.category_type === 'Financing') {
         var p = pays[e.expense_id];
         if (p) {
@@ -3107,6 +3108,7 @@ export function createEngine(ENV) {
     read_('advance_liquidations').forEach(function (l) {
       if (l.void === true || !inRange_(l.date, f) || !(Number(l.amount) > 0)) return;
       var c = cats[l.category] || {};
+      if (c.category_type === 'Capital') { addMemo('Down payments / capital outlays (part of asset cost, not an expense)', Number(l.amount)); return; }
       add(c.account_code || '6990', Number(l.amount));
     });
   
@@ -3583,7 +3585,7 @@ export function createEngine(ENV) {
     expense_categories: { group: 'Master lists', label: '5. Expense categories', key: 'category', fields: [
       { k: 'category', label: 'Category', req: true },
       { k: 'account_code', label: 'Expense account (chart of accounts)', req: true, ref: 'account' },
-      { k: 'category_type', label: 'Type', req: true, options: ['Direct', 'Operating', 'Distribution', 'Financing', 'Advance'] },
+      { k: 'category_type', label: 'Type', req: true, options: ['Direct', 'Operating', 'Capital', 'Distribution', 'Financing', 'Advance'] },
       { k: 'needs_unit', label: 'Unit required on each entry', type: 'bool' }, ACTIVE_, NOTES_ ] },
 
     revenue_categories: { group: 'Master lists', label: '6. Revenue categories', key: 'category', fields: [
