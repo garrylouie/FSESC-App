@@ -91,6 +91,47 @@
   .hbar .f { background:var(--navy); height:14px; border-radius:4px; } .hbar .a { width:110px; text-align:right; }
   table.fs td { padding:5px 6px; } table.fs tr.h td { font-weight:700; color:var(--navy); border-top:2px solid var(--navy); }
   table.fs tr.t td { font-weight:700; } table.fs td.i { padding-left:22px; }
+  /* version label, update bar, what's new */
+  .verLink { font-size:12px; color:var(--side-muted, #8a99ad); padding:8px 18px 14px; cursor:pointer; }
+  .verLink:hover { text-decoration:underline; }
+  #updBar { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); z-index:60; background:#1f2d3d; color:#fff; padding:10px 14px; border-radius:10px; box-shadow:0 6px 20px rgba(0,0,0,.25); font-size:14px; }
+  #updBar button { margin-left:10px; }
+  #relBox { position:fixed; inset:0; z-index:70; background:rgba(15,23,32,.45); display:flex; align-items:flex-start; justify-content:center; padding:40px 12px; overflow:auto; }
+  #relBox.hidden { display:none; }
+  .relCard { background:#fff; color:#1f2933; border-radius:14px; padding:20px 22px; max-width:620px; width:100%; }
+  /* printable forms: on screen the print area is hidden; when printing a form, only the form prints */
+  #printArea { display:none; }
+  @media print {
+    body.printForm > *:not(#printArea) { display:none !important; }
+    body.printForm #printArea { display:block !important; }
+    @page { size:A4 portrait; margin:12mm; }
+  }
+  .pf { font-family:Inter, Arial, sans-serif; font-size:10.5pt; color:#000; }
+  .pfHead { display:flex; align-items:center; gap:12px; border-bottom:2px solid #000; padding-bottom:8px; margin-bottom:10px; }
+  .pfHead img { width:54px; height:54px; object-fit:contain; }
+  .pfCo { flex:1; } .pfCo b { font-size:11pt; letter-spacing:.3px; }
+  .pfTitle { font-size:15pt; font-weight:800; margin-top:4px; }
+  .pfNo { font-size:9pt; text-align:right; min-width:150px; }
+  .pfBox { display:flex; justify-content:space-between; gap:8px; border:1px solid #000; padding:3px 6px; margin-top:4px; min-height:18px; }
+  .pfBox span { color:#444; } .pfBox b { font-family:monospace; font-size:10pt; }
+  .pfGrid, .pfTab, .pfSign { width:100%; border-collapse:collapse; margin:0 0 10px; }
+  .pfGrid th, .pfGrid td, .pfTab th, .pfTab td { border:1px solid #000; padding:5px 6px; vertical-align:top; text-align:left; }
+  .pfGrid th { background:#f0f0f0; font-weight:600; font-size:9pt; }
+  .pfGrid td { height:26px; }
+  .pfGrid td.tall { height:72px; }
+  .pfTab th { background:#f0f0f0; font-size:9pt; }
+  .pfTab td { height:26px; }
+  .pfSign td { width:25%; padding:10px 8px 0; vertical-align:bottom; }
+  .pfRole { font-weight:700; font-size:9.5pt; margin-bottom:40px; }
+  .pfLine { border-bottom:1px solid #000; }
+  .pfHint { font-size:8pt; color:#333; text-align:center; }
+  .pfDate { font-size:8.5pt; margin-top:6px; }
+  .pfNote { font-size:8.5pt; margin:6px 0; }
+  .pfFoot { margin-top:14px; border-top:1px solid #999; padding-top:4px; font-size:7.5pt; color:#444; }
+  @media print { html, body.printForm, body.printForm #printArea { background:#fff !important; margin:0; padding:0; } }
+  .pf table { table-layout:fixed; }
+  .pf th { text-transform:none !important; letter-spacing:0 !important; color:#000 !important; }
+  .pf td { color:#000; }
   @media print { #side, .topbar, .noprint, #testBanner { display:none !important; } main { max-width:none; padding:0; } .card, .panel { border:none; box-shadow:none; } }
   /* ===== DESIGN LAYER ===== */
   body { font-family:"Inter",-apple-system,"Segoe UI",Roboto,Arial,sans-serif; font-size:14.5px; }
@@ -209,6 +250,7 @@
     <nav id="nav"></nav>
     <div class="sideUser" id="whoami"></div>
     <div class="navi out" id="btnLogout" onclick="doLogout()"><svg viewBox="0 0 24 24"><path d="M15 4h4v16h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg><span>Log out</span></div>
+    <div class="verLink" onclick="showReleases()">v1.9.0 · What’s new</div>
   </aside>
   <div id="scrim" onclick="toggleSide(false)"></div>
   <div class="content">
@@ -754,6 +796,11 @@
   </section>
 
   <!-- ===== PERIOD PERFORMANCE ===== -->
+  <section id="scrForms" class="card hidden">
+    <p class="muted" style="margin-top:0">Print a form blank to fill by hand, or type a record's ID to print it filled from the app. Every form has signature blocks for the requestor and the approvers. Write the App ID on the paper after encoding, and file the signed papers by App ID.</p>
+    <div id="frmMsg"></div>
+    <div class="scroll"><table><thead><tr><th style="width:56px">Form</th><th>What it is for</th><th>Print</th></tr></thead><tbody id="frmBody"></tbody></table></div>
+  </section>
   <section id="scrPerf" class="hidden">
     <div class="row noprint" style="justify-content:space-between;margin:0 0 6px;gap:10px;flex-wrap:wrap">
       <div class="seg" id="pfTabs"></div>
@@ -995,7 +1042,7 @@ var TITLES = { scrHome:['Home','Home'], scrDash:['Home','Dashboard'], scrExpForm
   scrProdForm:['Operations / Shift logs','Shift log entry'], scrProdList:['Operations','Shift logs'], scrUsers:['Administration','Users'], scrMasters:['Administration','Master lists'],
   scrAvail:['Operations','Equipment availability'], scrGaps:['Operations','Unlogged time'], scrDown:['Operations','Downtime log'], scrMaint:['Maintenance','Work orders'],
   scrWO:['Maintenance / Work orders','Work order'], scrPM:['Maintenance','PM schedule'], scrBill:['Finance','Billing & collections'], scrInv:['Finance / Billing','Invoice'],
-  scrLoans:['Finance','Loans'], scrAdv:['Finance','Cash advances'], scrAtt:['People','Attendance'], scrInc:['People','Incentives'], scrFS:['Finance','Financial statements'], scrPerf:['Home','Performance · Daily, MTD, Monthly, YTD, Annual'],
+  scrLoans:['Finance','Loans'], scrAdv:['Finance','Cash advances'], scrAtt:['People','Attendance'], scrInc:['People','Incentives'], scrFS:['Finance','Financial statements'], scrForms:['Forms','Printable forms'], scrPerf:['Home','Performance · Daily, MTD, Monthly, YTD, Annual'],
   scrLogin:['',''], scrPin:['',''], scrSetup:['',''] };
 var NAV_OF = {};
 function show(id){
@@ -1022,7 +1069,7 @@ function lastPageOpen(){
   it.go();
 }
 function toggleSide(on){ document.body.classList.toggle('sideOpen', !!on); }
-function showRaw(id){ ['scrLogin','scrSetup','scrPin','scrHome','scrExpForm','scrExpList','scrProdForm','scrProdList','scrUsers','scrMasters','scrAvail','scrGaps','scrDown','scrMaint','scrWO','scrPM','scrBill','scrInv','scrLoans','scrAdv','scrAtt','scrInc','scrDash','scrFS','scrPerf'].forEach(function(s){ $(s).classList.toggle('hidden', s!==id); }); window.scrollTo(0,0); }
+function showRaw(id){ ['scrLogin','scrSetup','scrPin','scrHome','scrExpForm','scrExpList','scrProdForm','scrProdList','scrUsers','scrMasters','scrAvail','scrGaps','scrDown','scrMaint','scrWO','scrPM','scrBill','scrInv','scrLoans','scrAdv','scrAtt','scrInc','scrDash','scrFS','scrPerf','scrForms'].forEach(function(s){ $(s).classList.toggle('hidden', s!==id); }); window.scrollTo(0,0); }
 function msg(el, type, html){ $(el).innerHTML = html ? '<div class="msg '+type+'">'+html+'</div>' : ''; }
 function list(items){ return '<ul>'+items.map(function(i){return '<li>'+esc(i)+'</li>';}).join('')+'</ul>'; }
 function has(p){ return S.boot && S.boot.perms.indexOf(p) > -1; }
@@ -1133,6 +1180,201 @@ function boot(stay){
     renderTiles(); if (!stay && first) lastPageOpen();
   });
 }
+var APP_VERSION = "1.9.0";
+var RELEASES = [{"v": "1.9.0", "d": "17 Dec 2026", "n": ["Printable forms (F-01 to F-06): print blank for hand-filling, or filled from a record, with signature blocks", "Version number and this What’s new list; a notice when a new version has loaded"]}, {"v": "1.8.0", "d": "17 Dec 2026", "n": ["Refresh keeps the page you were on (forms reopen as their list; Master lists keeps the list)"]}, {"v": "1.7.0", "d": "16 Dec 2026", "n": ["Master lists: government contribution tables, spare parts, fuel stations & cards, lenders", "Customer C001 named Frasec Ventures Corporation; project PRJ001 Pujada Nickel Project"]}, {"v": "1.6.0", "d": "16 Dec 2026", "n": ["Master lists rebuilt: board & shares, equipment / assets, employees (201 file), projects, expense and revenue categories, working shifts, holidays", "Added suppliers, permits & insurance (expiry reminders on the dashboard), positions & pay rates, bank & cash accounts", "Only heavy equipment appears in shift logs and availability"]}, {"v": "1.5.0", "d": "16 Dec 2026", "n": ["+ New entry › Billing opens Prepare billing"]}, {"v": "1.4.0", "d": "16 Dec 2026", "n": ["Dashboard filter by year and month"]}, {"v": "1.3.0", "d": "16 Dec 2026", "n": ["Screens open from this device with no wait while nothing has changed; background refresh", "Font kept with the app", "Data: 2023–2025 expenses imported (616 records)"]}, {"v": "1.2.0", "d": "16 Dec 2026", "n": ["Lists and reports shown at once from the device copy", "Data: 2024–2025 billing imported (48 cutoffs)"]}, {"v": "1.1.0", "d": "16 Dec 2026", "n": ["Faster server and app start; installs with the company logo on phone and desktop"]}, {"v": "1.0.0", "d": "16 Dec 2026", "n": ["FSESC app on Supabase and GitHub Pages: email login, 2026 data imported, edit and delete of voided records"]}];
+/* ================= PRINTABLE FORMS (hard copies for signatures) =================
+   Each form prints blank (to fill by hand) or filled from a record already in the app (by its ID).
+   The App ID ties the signed paper to the record: write it on the paper after encoding, file papers by it. */
+var FORMS = [
+  { code:'F-01', title:'Request for Payment', sub:'Expense voucher: any payment or purchase', id:'EXP… (expense ID)',
+    on:function(){ return has('expense.create') || has('expense.view'); }, filled:function(){ return has('expense.view'); } },
+  { code:'F-02', title:'Cash Advance Request', sub:'Money given ahead to an employee, to be liquidated', id:'EXP… (cash advance ID)',
+    on:function(){ return has('expense.create') || has('adv.view'); }, filled:function(){ return has('expense.view'); } },
+  { code:'F-03', title:'Liquidation Report', sub:'Receipts and cash returned against a cash advance', id:'EXP… (cash advance ID)',
+    on:function(){ return has('expense.create') || has('adv.view'); }, filled:function(){ return has('adv.view'); } },
+  { code:'F-04', title:'Equipment Daily Time Sheet', sub:'Per unit per shift: SMR, activities, loads, operator', id:'PRD… (shift log ID)',
+    on:function(){ return has('prod.create') || has('prod.create_own') || has('prod.view'); }, filled:function(){ return has('prod.view'); } },
+  { code:'F-05', title:'Work Order / Breakdown Report', sub:'Breakdown or service of a unit, parts and repair time', id:'WO… (work order ID)',
+    on:function(){ return has('maint.view') || has('maint.report'); }, filled:function(){ return has('maint.view'); } },
+  { code:'F-06', title:'Purchase Request', sub:'Approval before buying parts, supplies or services (blank form)', id:'',
+    on:function(){ return true; }, filled:function(){ return false; } }
+];
+function openForms(){
+  show('scrForms');
+  var h = FORMS.filter(function(f){ return f.on(); }).map(function(f){
+    var fill = f.filled() ? '<input id="fid_' + f.code + '" placeholder="' + esc(f.id) + '" style="max-width:200px" onkeydown="if(event.key===\'Enter\')printForm(\'' + f.code + '\', true)">' +
+      '<button class="btn small" onclick="printForm(\'' + f.code + '\', true)">Print filled</button>' : '';
+    return '<tr><td><b>' + f.code + '</b></td><td><b>' + esc(f.title) + '</b><br><span class="muted">' + esc(f.sub) + '</span></td>' +
+      '<td><div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn ghost small" onclick="printForm(\'' + f.code + '\', false)">Print blank</button>' + fill + '</div></td></tr>';
+  }).join('');
+  $('frmBody').innerHTML = h; msg('frmMsg', '', '');
+}
+function printForm(code, filled){
+  var f = FORMS.filter(function(x){ return x.code === code; })[0];
+  if (!filled) return pfShow(code, null);
+  var id = String(($('fid_' + code) || {}).value || '').trim().toUpperCase();
+  if (!id) return msg('frmMsg', 'err', 'Type the ' + esc(f.id) + ' first.');
+  msg('frmMsg', 'info', 'Getting ' + esc(id) + '…');
+  var fail = function(e){ msg('frmMsg', 'err', esc(e && e.message || String(e))); };
+  var none = function(){ msg('frmMsg', 'err', esc(id) + ' was not found.'); };
+  var run = google.script.run.withFailureHandler(fail);
+  if (code === 'F-01' || code === 'F-02') return run.withSuccessHandler(function(r){
+      var x = (r.rows || []).filter(function(e){ return String(e.expense_id).toUpperCase() === id; })[0];
+      if (!x) return none();
+      if (code === 'F-02' && !has('adv.view')) return pfShow(code, x, 7);
+      google.script.run.withFailureHandler(fail).withSuccessHandler(function(a){ pfShow(code, x, a.limit_days); }).listAdvances(S.token, {});
+    }).listExpenses(S.token, { search: id, status: '' });
+  if (code === 'F-03') return run.withSuccessHandler(function(a){
+      var x = (a.rows || []).filter(function(e){ return String(e.expense_id).toUpperCase() === id; })[0];
+      if (!x) return none(); pfShow(code, x, a.limit_days);
+    }).listAdvances(S.token, {});
+  if (code === 'F-04') return run.withSuccessHandler(function(x){ pfShow(code, x); }).getProduction(S.token, id);
+  if (code === 'F-05') return run.withSuccessHandler(function(r){
+      var x = (r.rows || []).filter(function(w){ return String(w.wo_id).toUpperCase() === id; })[0];
+      if (!x) return none(); pfShow(code, x);
+    }).listWorkOrders(S.token, {});
+}
+/* ---- building blocks ---- */
+function pfV(v){ return v === null || v === undefined || v === '' ? '' : esc(String(v)); }
+function pfD(v){ return v ? esc(String(v).slice(0, 10)) : ''; }
+function pfN(v){ return v === null || v === undefined || v === '' || isNaN(Number(v)) ? '' : Number(v).toLocaleString('en-PH', { minimumFractionDigits:2, maximumFractionDigits:2 }); }
+function pfGrid(pairs){   // [[label, value, wide?], …] two per row unless wide
+  var h = '<table class="pfGrid"><colgroup><col style="width:22%"><col style="width:28%"><col style="width:22%"><col style="width:28%"></colgroup>', row = [];
+  pairs.forEach(function(p){
+    if (p[2]) { if (row.length) { h += '<tr>' + row.join('') + '<td colspan="2"></td></tr>'; row = []; }
+      h += '<tr><th>' + esc(p[0]) + '</th><td colspan="3" class="' + (p[3] ? 'tall' : '') + '">' + (p[1] || '') + '</td></tr>'; return; }
+    row.push('<th>' + esc(p[0]) + '</th><td>' + (p[1] || '') + '</td>');
+    if (row.length === 2) { h += '<tr>' + row.join('') + '</tr>'; row = []; }
+  });
+  if (row.length) h += '<tr>' + row.join('') + '<th></th><td></td></tr>';
+  return h + '</table>';
+}
+function pfTable(heads, rows, blanks, widths){
+  var h = '<table class="pfTab"><tr>' + heads.map(function(x, i){ return '<th' + (widths && widths[i] ? ' style="width:' + widths[i] + '"' : '') + '>' + esc(x) + '</th>'; }).join('') + '</tr>';
+  rows.forEach(function(r){ h += '<tr>' + r.map(function(c){ return '<td>' + (c || '') + '</td>'; }).join('') + '</tr>'; });
+  for (var i = rows.length; i < blanks; i++) h += '<tr>' + heads.map(function(){ return '<td>&nbsp;</td>'; }).join('') + '</tr>';
+  return h + '</table>';
+}
+function pfSign(roles){
+  return '<table class="pfSign"><tr>' + roles.map(function(r){
+    return '<td><div class="pfRole">' + esc(r[0]) + '</div><div class="pfLine"></div><div class="pfHint">Signature over printed name</div>' +
+      '<div class="pfHint">' + esc(r[1] || '') + '</div><div class="pfDate">Date: ____________</div></td>'; }).join('') + '</tr></table>';
+}
+function pfWords(n){   // amount in words, pesos and centavos
+  n = Math.round(Number(n || 0) * 100) / 100; if (!(n >= 0)) return '';
+  var a = ['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'],
+      t = ['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+  function u1000(x){ var s = []; if (x >= 100) { s.push(a[Math.floor(x / 100)] + ' Hundred'); x %= 100; }
+    if (x >= 20) { s.push(t[Math.floor(x / 10)] + (x % 10 ? '-' + a[x % 10] : '')); } else if (x) s.push(a[x]); return s.join(' '); }
+  var p = Math.floor(n), c = Math.round((n - p) * 100), parts = [], sc = [['Billion', 1e9], ['Million', 1e6], ['Thousand', 1e3]];
+  sc.forEach(function(q){ if (p >= q[1]) { parts.push(u1000(Math.floor(p / q[1])) + ' ' + q[0]); p %= q[1]; } });
+  if (p) parts.push(u1000(p));
+  return (parts.length ? parts.join(' ') : 'Zero') + ' Pesos' + (c ? ' and ' + c + '/100' : ' Only');
+}
+function pfPage(code, r, body){
+  var f = FORMS.filter(function(x){ return x.code === code; })[0], logo = (document.querySelector('#side .logo img') || {}).src || '';
+  var idv = r ? (r.expense_id || r.prod_id || r.wo_id || '') : '';
+  var now = new Date().toLocaleString('en-PH', { dateStyle:'medium', timeStyle:'short' });
+  return '<div class="pf"><div class="pfHead">' + (logo ? '<img src="' + logo + '" alt="">' : '') +
+    '<div class="pfCo"><b>FIVESTAR SOLUTIONS &amp; EQUIPMENT SERVICES CORPORATION</b><div class="pfTitle">' + esc(f.title.toUpperCase()) + '</div></div>' +
+    '<div class="pfNo"><div>Form ' + code + '</div><div class="pfBox"><span>App ID</span><b>' + esc(idv) + '</b></div>' +
+    '<div class="pfBox"><span>Control no.</span><b></b></div></div></div>' + body +
+    '<div class="pfFoot">' + (r && r.created_by ? 'Encoded in the FSESC app by ' + esc(r.created_by) + (r.created_at ? ' on ' + esc(String(r.created_at).slice(0, 16)) : '') + ' · ' : '') +
+    'Printed ' + esc(now) + ' · FSESC app v' + APP_VERSION + '</div></div>';
+}
+function pfShow(code, r, limit){
+  var b = '';
+  if (code === 'F-01') {
+    var amt = r ? Number(r.amount) || 0 : '', fee = r ? Number(r.fees) || 0 : '';
+    b = pfGrid([['Date', r && pfD(r.date)], ['Department', r && pfV(r.department)],
+                ['Payee / vendor', r && pfV(r.vendor), true],
+                ['Category', r && pfV(r.category)], ['Unit / asset', r && pfV(r.unit_no)],
+                ['Project', ''], ['Budget / PR no.', r && pfV(r.budget)],
+                ['Payment method', r && pfV(r.payment_method)], ['Paid from', r && pfV(r.paid_from)],
+                ['OR / invoice / ref no.', r && pfV(r.ref_no || r.no_ref_reason)], ['Status in app', r && pfV(r.status)]]) +
+      pfTable(['Description', 'Qty', 'Unit', 'Unit price', 'Amount (PHP)'],
+        r ? [[pfV(r.description), pfV(r.qty), pfV(r.uom), pfN(r.unit_price), pfN(amt)]].concat(fee ? [['Bank / transfer fee', '', '', '', pfN(fee)]] : []) : [],
+        5, ['52%', '8%', '9%', '14%', '17%']) +
+      pfGrid([['Total (PHP)', r ? '<b>' + pfN(amt + fee) + '</b>' : ''], ['Amount in words', r ? esc(pfWords(amt + fee)) : '', true],
+              ['Purpose / notes', r && pfV(r.notes), true, true]]) +
+      pfSign([['Requested by', 'Requestor'], ['Checked by', 'Bookkeeper / clerk'], ['Approved by', 'Owner / Board'], ['Received by', 'Payee']]) +
+      '<p class="pfNote">Attach the official receipt or sales invoice. No payment is released until every signature is complete.</p>';
+  }
+  if (code === 'F-02') {
+    var due = r && limit ? new Date(new Date(String(r.date).slice(0, 10) + 'T00:00:00').getTime() + limit * 864e5).toISOString().slice(0, 10) : '';
+    b = pfGrid([['Date', r && pfD(r.date)], ['Department', r && pfV(r.department)],
+                ['Employee', r && pfV(r.advance_to), true],
+                ['Purpose', r && pfV(r.description), true, true],
+                ['Amount (PHP)', r ? '<b>' + pfN(r.amount) + '</b>' : ''], ['Released through', r && pfV([r.payment_method, r.paid_from].filter(Boolean).join(' · '))],
+                ['Amount in words', r ? esc(pfWords(r.amount)) : '', true],
+                ['Liquidate on or before', due ? esc(due) + ' (' + limit + ' days)' : ''], ['Unit / project', r && pfV(r.unit_no)]]) +
+      '<p class="pfNote">I received this cash advance for the purpose above and will liquidate it with official receipts, returning any unspent cash, on or before the date above.</p>' +
+      pfSign([['Requested by', 'Employee'], ['Approved by', 'Owner / Board'], ['Released by', 'Cashier / clerk'], ['Received by', 'Employee']]);
+  }
+  if (code === 'F-03') {
+    var lines = r ? (r.lines || []).map(function(l){ return [pfD(l.date), pfV(l.ref_no), pfV(l.description), pfV(l.category), pfN(l.amount)]; }) : [];
+    b = pfGrid([['Cash advance ID', r && pfV(r.expense_id)], ['Date released', r && pfD(r.date)],
+                ['Employee', r && pfV(r.advance_to)], ['Amount advanced (PHP)', r && pfN(r.amount)],
+                ['Purpose', r && pfV(r.description), true]]) +
+      pfTable(['Date', 'OR / ref no.', 'Description', 'Category', 'Amount (PHP)'], lines, 10, ['12%', '15%', '43%', '15%', '15%']) +
+      pfGrid([['Total receipts (PHP)', r && pfN(r.receipts)], ['Cash returned (PHP)', r && pfN(r.returned)],
+              ['Balance (PHP)', r ? '<b>' + pfN(r.balance) + '</b>' : ''], ['', r ? (r.balance > 0.01 ? 'Employee still to return / liquidate' : r.balance < -0.01 ? 'Company to reimburse the employee' : 'Fully liquidated') : 'Positive: employee returns · Negative: company reimburses']]) +
+      pfSign([['Liquidated by', 'Employee'], ['Checked by', 'Bookkeeper / clerk'], ['Approved by', 'Owner / Board']]) +
+      '<p class="pfNote">Attach all official receipts in date order. Cash returned is counted and receipted by the cashier.</p>';
+  }
+  if (code === 'F-04') {
+    var ac = r ? (r.lines || []).map(function(l){ return [pfV(l.time_start), pfV(l.time_end), pfV(l.activity), pfV(l.task), pfV(l.operator_name || l.operator_id), pfV(l.smr_hrs || l.hours || l.clock_hrs), pfV(l.loads), pfV(l.remarks)]; }) : [];
+    b = pfGrid([['Date', r && pfD(r.date)], ['Shift', r && pfV(r.shift)],
+                ['Unit', r && pfV(r.unit_no)], ['Customer / project', r && pfV(r.customer_name || r.customer_id)],
+                ['SMR start', r && pfV(r.smr_start)], ['SMR end', r && pfV(r.smr_end)],
+                ['Total SMR hours', r && pfV(r.smr_hrs)], ['Status in app', r && pfV(r.status)]]) +
+      pfTable(['Time start', 'Time end', 'Activity', 'Task / area', 'Operator', 'Hours', 'Loads', 'Remarks'], ac, 10,
+        ['9%', '9%', '15%', '15%', '16%', '8%', '8%', '20%']) +
+      pfGrid([['Remarks (breakdown, standby, weather…)', r && pfV(r.remarks), true, true]]) +
+      pfSign([['Operator', 'Prepared by'], ['Checker / foreman', 'Checked by'], ['Client representative', 'Acknowledged by'], ['Verified by', 'FSESC office']]);
+  }
+  if (code === 'F-05') {
+    b = pfGrid([['Unit', r && pfV(r.unit_no)], ['Job card no.', r && pfV(r.job_card_no)],
+                ['Type', r && pfV(r.wo_type)], ['System', r && pfV(r.system)],
+                ['Priority', r && pfV(r.priority)], ['SMR at service', r && pfV(r.smr_at_service)],
+                ['Reported (date & time)', r && pfV(String(r.reported_at || '').slice(0, 16))], ['Reported by', r && pfV(r.reported_by)],
+                ['Down from', r && pfV(String(r.down_start || '').slice(0, 16))], ['Back in service', r && pfV(String(r.down_end || '').slice(0, 16))],
+                ['Problem / symptoms', r && pfV(r.problem), true, true],
+                ['Action taken', r && pfV(r.action_taken), true, true],
+                ['Parts used', r && pfV(r.parts_used), true, true],
+                ['Mechanic(s)', r && pfV(r.mechanics)], ['Labor hours', r && pfV(r.labor_hrs)],
+                ['Outside repair cost (PHP)', r && pfN(r.external_cost)], ['Status in app', r && pfV(r.status)]]) +
+      pfSign([['Reported by', 'Operator'], ['Repaired by', 'Mechanic'], ['Checked by', 'Foreman / supervisor'], ['Accepted by', 'Unit back in service']]);
+  }
+  if (code === 'F-06') {
+    b = pfGrid([['Date', ''], ['Needed by', ''], ['Department', ''], ['Unit / project', ''], ['Suggested supplier', '', true]]) +
+      pfTable(['Qty', 'Unit', 'Description / part no.', 'Est. unit cost', 'Est. amount', 'Purpose'], [], 12, ['7%', '8%', '37%', '14%', '14%', '20%']) +
+      pfGrid([['Estimated total (PHP)', ''], ['Budget available?', '☐ Yes   ☐ No']]) +
+      pfSign([['Requested by', 'Requestor'], ['Checked by', 'Bookkeeper / clerk'], ['Approved by', 'Owner / Board']]) +
+      '<p class="pfNote">After buying, encode the expense in the app with this PR’s control no. in “Budget / PR no.”, attach the receipt to F-01, and file both together.</p>';
+  }
+  $('printArea').innerHTML = pfPage(code, r, b);
+  msg('frmMsg', '', '');
+  document.body.classList.add('printForm');
+  requestAnimationFrame(function(){ requestAnimationFrame(function(){ window.print(); }); });   // print once the form is laid out
+}
+window.addEventListener('afterprint', function(){ document.body.classList.remove('printForm'); });
+
+/* ================= VERSION & WHAT'S NEW ================= */
+function showReleases(){
+  var h = '<div class="relCard"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">What’s new</h2>' +
+    '<button class="btn ghost small" onclick="$(\'relBox\').classList.add(\'hidden\')">Close</button></div>' +
+    RELEASES.map(function(r){ return '<h3 style="margin:16px 0 4px">v' + r.v + ' <span class="muted" style="font-weight:400">· ' + esc(r.d) + '</span></h3>' +
+      '<ul style="margin:0;padding-left:18px">' + r.n.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>'; }).join('') + '</div>';
+  $('relBox').innerHTML = h; $('relBox').classList.remove('hidden');
+}
+if ('serviceWorker' in navigator) {
+  var hadSW = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', function(){
+    if (!hadSW) { hadSW = true; return; }
+    var b = $('updBar'); if (b) b.classList.remove('hidden');
+  });
+}
 function fillSelect(id, items){ $(id).innerHTML = '<option value="">— choose —</option>' + items.map(function(i){ return '<option>'+esc(i)+'</option>'; }).join(''); }
 
 /* ---------- home ---------- */
@@ -1156,6 +1398,7 @@ function navItems(){
     { g:'Finance', label:'Statements', icon:'chart', scr:'scrFS', on:has('fs.view'), go:openFS, sub:'Income, cash flow, balances' },
     { g:'People', label:'Attendance', icon:'cal', scr:'scrAtt', on:has('att.view'), go:openAtt, sub:'Daily, per person' },
     { g:'People', label:'Incentives', icon:'gift', scr:'scrInc', on:has('inc.view'), go:openInc, sub:'Per cutoff' },
+    { g:'Forms', label:'Printable forms', icon:'file', scr:'scrForms', on:true, go:openForms, sub:'Blank or filled, for signatures' },
     { g:'Administration', label:'Users', icon:'user', scr:'scrUsers', on:has('users.manage'), go:function(){ show('scrUsers'); loadUsers(); }, sub:'Logins, roles, PINs' },
     { g:'Administration', label:'Master lists', icon:'list', scr:'scrMasters', on:has('masters.manage'), go:openMasters, sub:'Board, assets, employees, projects' }
   ].filter(function(x){ return x.on; });
@@ -2452,5 +2695,8 @@ sb.auth.getSession().then(function(r){
 });
 </script>
 <script>if ('serviceWorker' in navigator) window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });</script>
+<div id="printArea"></div>
+<div id="relBox" class="hidden" onclick="if(event.target===this)this.classList.add('hidden')"></div>
+<div id="updBar" class="hidden noprint">FSESC was updated. Reload to use the new version.<button class="btn small" onclick="location.reload()">Reload</button></div>
 </body>
 </html>

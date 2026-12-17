@@ -1,0 +1,18 @@
+# FSESC app: release history
+
+Every update gets a version number. It shows in the app (sidebar › "v… · What's new") and is tagged in this repo (`v1.9.0` …).
+
+**To release:** bump `APP_VERSION` and add the notes in `tools/patch_ui.py` (RELEASES), set the same number in `sw.js` (`CACHE`) and in `VERSION`, add the entry below, commit, then `git tag -a vX.Y.Z -m "…"` and push the tag. Minor number (1.**9**.0) for new features, patch number (1.9.**1**) for fixes.
+
+| Version | Date | What changed | Server engine |
+|---|---|---|---|
+| 1.9.0 | 17 Dec 2026 | Printable forms F-01 to F-06 (blank or filled from a record, with signature blocks); version number, What's new list, update notice | 01e584e (v7) |
+| 1.8.0 | 17 Dec 2026 | Refresh keeps the page you were on | 01e584e (v7) |
+| 1.7.0 | 16 Dec 2026 | Master lists: government contribution tables, spare parts, fuel stations & cards, lenders. Data: customer C001 = Frasec Ventures Corporation; project PRJ001 Pujada Nickel Project | 01e584e (v7) |
+| 1.6.0 | 16 Dec 2026 | Master lists rebuilt (board & shares, equipment / assets, employees 201 file, projects, expense and revenue categories, shifts, holidays; suppliers, permits & insurance, positions & pay, bank & cash). Only heavy equipment in shift logs and availability | 29e643d (v6) |
+| 1.5.0 | 16 Dec 2026 | + New entry › Billing | d2d2700 (v5) |
+| 1.4.0 | 16 Dec 2026 | Dashboard filter by year and month | d2d2700 (v5) |
+| 1.3.0 | 16 Dec 2026 | Local-first screens (no server call while data is unchanged), bundled font. Data: 2023–2025 expenses (616) | 0b931e3 (v4) |
+| 1.2.0 | 16 Dec 2026 | Lists and reports from the device copy. Data: 2024–2025 billing (48 cutoffs) | e837a5f (v3) |
+| 1.1.0 | 16 Dec 2026 | Faster server and start-up; company-logo app icons | c89b271 (v2) |
+| 1.0.0 | 16 Dec 2026 | Supabase + GitHub Pages edition live: email login, 2026 data, edit and delete of voided records | 5ebd06c (v1) |
