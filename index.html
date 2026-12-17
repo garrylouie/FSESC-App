@@ -145,6 +145,9 @@
   .kbt { background:#eef2f6; border-radius:4px; height:10px; } .kbt i { display:block; height:10px; border-radius:4px; background:#244766; }
   .kbv { text-align:right; font-variant-numeric:tabular-nums; }
   .modBar { justify-content:flex-end; margin:0 0 12px; gap:8px; }
+  tr.hsChg > td { background:#fff7e0 !important; }
+  .hsTab td { vertical-align:top; }
+  .hsTab input, .hsTab select { padding:6px 8px; font-size:13px; }
   @media print { #side, .topbar, .noprint, #testBanner { display:none !important; } main { max-width:none; padding:0; } .card, .panel { border:none; box-shadow:none; } }
   /* ===== DESIGN LAYER ===== */
   body { font-family:"Inter",-apple-system,"Segoe UI",Roboto,Arial,sans-serif; font-size:14.5px; }
@@ -263,7 +266,7 @@
     <nav id="nav"></nav>
     <div class="sideUser" id="whoami"></div>
     <div class="navi out" id="btnLogout" onclick="doLogout()"><svg viewBox="0 0 24 24"><path d="M15 4h4v16h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg><span>Log out</span></div>
-    <div class="verLink" onclick="showReleases()">v1.11.1 · What’s new</div>
+    <div class="verLink" onclick="showReleases()">v1.12.0 · What’s new</div>
   </aside>
   <div id="scrim" onclick="toggleSide(false)"></div>
   <div class="content">
@@ -832,6 +835,12 @@
     <div id="fuFilt"></div><p class="muted" id="fuSum" style="margin:8px 0"></p><div id="fuRates"></div>
     <div class="scroll"><table><thead><tr><th>Entry</th><th>Kind</th><th class="num">Liters</th><th>Details</th><th>Status</th><th></th></tr></thead><tbody id="fuBody"></tbody></table></div>
   </section>
+  <section id="scrHist" class="card hidden">
+    <div id="hsTop"></div><div id="hsMsg"></div><div id="hsProg"></div>
+    <div class="scroll"><table><thead><tr><th>Dataset</th><th>Import batch</th><th>Year</th><th class="num">Records</th><th class="num">Total</th><th class="num">Verified</th><th class="num">Corrected</th><th class="num">Flagged</th><th class="num">Not reviewed</th><th>Progress</th></tr></thead><tbody id="hsSum"></tbody></table></div>
+    <p class="muted" style="font-size:12px;margin:6px 0">Click a row to see its months. Billing is grouped by cutoff period; production totals are hours.</p>
+    <div id="hsMon"></div><div id="hsRec"></div>
+  </section>
   <section id="scrForms" class="card hidden">
     <div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
       <p class="muted" style="margin:0;flex:1;min-width:260px">Download or print a form blank to fill by hand, or type a record's ID to print it filled from the app. To keep a filled form as a file, choose <b>Save as PDF</b> in the print window. Write the App ID on the paper after encoding, and file the signed papers by App ID.</p>
@@ -1082,7 +1091,7 @@ var TITLES = { scrHome:['Home','Home'], scrDash:['Home','Dashboard'], scrExpForm
   scrProdForm:['Operations / Shift logs','Shift log entry'], scrProdList:['Operations','Shift logs'], scrUsers:['Administration','Users'], scrMasters:['Administration','Master lists'],
   scrAvail:['Operations','Equipment availability'], scrGaps:['Operations','Unlogged time'], scrDown:['Operations','Downtime log'], scrMaint:['Maintenance','Work orders'],
   scrWO:['Maintenance / Work orders','Work order'], scrPM:['Maintenance','PM schedule'], scrBill:['Finance','Billing & collections'], scrInv:['Finance / Billing','Invoice'],
-  scrLoans:['Finance','Loans'], scrAdv:['Finance','Cash advances'], scrAtt:['People','Attendance'], scrInc:['People','Incentives'], scrFS:['Finance','Financial statements'], scrForms:['Forms','Printable forms'], scrMod:['Module','Dashboard'], scrWh:['Warehouse','Stock'], scrPR:['Warehouse','Purchase requests'], scrFuel:['Warehouse','Fuel truck'], scrPerf:['Dashboard','Periods · Daily, MTD, Monthly, YTD, Annual'],
+  scrLoans:['Finance','Loans'], scrAdv:['Finance','Cash advances'], scrAtt:['People','Attendance'], scrInc:['People','Incentives'], scrFS:['Finance','Financial statements'], scrForms:['Forms','Printable forms'], scrMod:['Module','Dashboard'], scrWh:['Warehouse','Stock'], scrPR:['Warehouse','Purchase requests'], scrFuel:['Warehouse','Fuel truck'], scrHist:['Administration','Historical data review'], scrPerf:['Dashboard','Periods · Daily, MTD, Monthly, YTD, Annual'],
   scrLogin:['',''], scrPin:['',''], scrSetup:['',''] };
 var NAV_OF = {};
 function show(id){
@@ -1109,7 +1118,7 @@ function lastPageOpen(){
   it.go();
 }
 function toggleSide(on){ document.body.classList.toggle('sideOpen', !!on); }
-function showRaw(id){ ['scrLogin','scrSetup','scrPin','scrHome','scrExpForm','scrExpList','scrProdForm','scrProdList','scrUsers','scrMasters','scrAvail','scrGaps','scrDown','scrMaint','scrWO','scrPM','scrBill','scrInv','scrLoans','scrAdv','scrAtt','scrInc','scrDash','scrFS','scrPerf','scrForms','scrMod','scrWh','scrPR','scrFuel'].forEach(function(s){ $(s).classList.toggle('hidden', s!==id); }); window.scrollTo(0,0); }
+function showRaw(id){ ['scrLogin','scrSetup','scrPin','scrHome','scrExpForm','scrExpList','scrProdForm','scrProdList','scrUsers','scrMasters','scrAvail','scrGaps','scrDown','scrMaint','scrWO','scrPM','scrBill','scrInv','scrLoans','scrAdv','scrAtt','scrInc','scrDash','scrFS','scrPerf','scrForms','scrMod','scrWh','scrPR','scrFuel','scrHist'].forEach(function(s){ $(s).classList.toggle('hidden', s!==id); }); window.scrollTo(0,0); }
 function msg(el, type, html){ $(el).innerHTML = html ? '<div class="msg '+type+'">'+html+'</div>' : ''; }
 function list(items){ return '<ul>'+items.map(function(i){return '<li>'+esc(i)+'</li>';}).join('')+'</ul>'; }
 function has(p){ return S.boot && S.boot.perms.indexOf(p) > -1; }
@@ -1220,8 +1229,8 @@ function boot(stay){
     renderTiles(); if (!stay && first) lastPageOpen();
   });
 }
-var APP_VERSION = "1.11.1";
-var RELEASES = [{"v": "1.11.1", "d": "17 Dec 2026", "n": ["Warehouse item coding: every item gets an item code from its type (SP spare part, FL filter, LB lube / oil, TB tire / battery, WS welding, TL tool, CN consumable, OF office, OT other + 4 digits, e.g. SP-0001), used by stock, PRs and forms", "Part no. is now only the maker’s (OEM) number for equipment and vehicle parts: required for spare parts, not allowed for supplies; the same part no. cannot be entered twice; search by part no. still finds the item"]}, {"v": "1.11.0", "d": "17 Dec 2026", "n": ["Warehouse module: stock on hand, receipts, issues, returns, opening and physical counts (counts and adjustments need Owner / Board approval)", "Purchase requests: warehouse checks stock before approval; what is in stock is reserved and issued, only the shortfall can be approved for purchase", "Fuel truck: customer-supplied diesel in, dispensing to units out (meter reading), dip readings against the book, fuel rate per unit", "Warehouse dashboard; new Warehouse role; forms F-06 Purchase Request (with stock check), F-07 Issue / Receiving Slip, F-08 Fuel Dispensing Log, F-09 Stock Count Sheet"]}, {"v": "1.10.0", "d": "17 Dec 2026", "n": ["Dashboard and Performance are one module: key figures (KPIs) first, compared with the period before; “Periods” view for Daily · MTD · YTD · Annual", "Each module has its own dashboard: Operations, Maintenance, Finance, People (year and month filter)", "Printable forms can be downloaded as PDF"]}, {"v": "1.9.0", "d": "17 Dec 2026", "n": ["Printable forms (F-01 to F-06): print blank for hand-filling, or filled from a record, with signature blocks", "Version number and this What’s new list; a notice when a new version has loaded"]}, {"v": "1.8.0", "d": "17 Dec 2026", "n": ["Refresh keeps the page you were on (forms reopen as their list; Master lists keeps the list)"]}, {"v": "1.7.0", "d": "16 Dec 2026", "n": ["Master lists: government contribution tables, spare parts, fuel stations & cards, lenders", "Customer C001 named Frasec Ventures Corporation; project PRJ001 Pujada Nickel Project"]}, {"v": "1.6.0", "d": "16 Dec 2026", "n": ["Master lists rebuilt: board & shares, equipment / assets, employees (201 file), projects, expense and revenue categories, working shifts, holidays", "Added suppliers, permits & insurance (expiry reminders on the dashboard), positions & pay rates, bank & cash accounts", "Only heavy equipment appears in shift logs and availability"]}, {"v": "1.5.0", "d": "16 Dec 2026", "n": ["+ New entry › Billing opens Prepare billing"]}, {"v": "1.4.0", "d": "16 Dec 2026", "n": ["Dashboard filter by year and month"]}, {"v": "1.3.0", "d": "16 Dec 2026", "n": ["Screens open from this device with no wait while nothing has changed; background refresh", "Font kept with the app", "Data: 2023–2025 expenses imported (616 records)"]}, {"v": "1.2.0", "d": "16 Dec 2026", "n": ["Lists and reports shown at once from the device copy", "Data: 2024–2025 billing imported (48 cutoffs)"]}, {"v": "1.1.0", "d": "16 Dec 2026", "n": ["Faster server and app start; installs with the company logo on phone and desktop"]}, {"v": "1.0.0", "d": "16 Dec 2026", "n": ["FSESC app on Supabase and GitHub Pages: email login, 2026 data imported, edit and delete of voided records"]}];
+var APP_VERSION = "1.12.0";
+var RELEASES = [{"v": "1.12.0", "d": "17 Dec 2026", "n": ["Historical data review (Owner / Board): every imported record (2023–2025 expenses, 2024–2025 billing, 2026 migration) summarized by dataset, batch, year and month with review progress", "Open any month to verify, flag or correct records in place (billing lines and shift-log activities too); corrections need a reason, follow the normal rules, recompute invoice totals and loan splits, and are kept in the audit log", "Download the records shown as CSV"]}, {"v": "1.11.1", "d": "17 Dec 2026", "n": ["Warehouse item coding: every item gets an item code from its type (SP spare part, FL filter, LB lube / oil, TB tire / battery, WS welding, TL tool, CN consumable, OF office, OT other + 4 digits, e.g. SP-0001), used by stock, PRs and forms", "Part no. is now only the maker’s (OEM) number for equipment and vehicle parts: required for spare parts, not allowed for supplies; the same part no. cannot be entered twice; search by part no. still finds the item"]}, {"v": "1.11.0", "d": "17 Dec 2026", "n": ["Warehouse module: stock on hand, receipts, issues, returns, opening and physical counts (counts and adjustments need Owner / Board approval)", "Purchase requests: warehouse checks stock before approval; what is in stock is reserved and issued, only the shortfall can be approved for purchase", "Fuel truck: customer-supplied diesel in, dispensing to units out (meter reading), dip readings against the book, fuel rate per unit", "Warehouse dashboard; new Warehouse role; forms F-06 Purchase Request (with stock check), F-07 Issue / Receiving Slip, F-08 Fuel Dispensing Log, F-09 Stock Count Sheet"]}, {"v": "1.10.0", "d": "17 Dec 2026", "n": ["Dashboard and Performance are one module: key figures (KPIs) first, compared with the period before; “Periods” view for Daily · MTD · YTD · Annual", "Each module has its own dashboard: Operations, Maintenance, Finance, People (year and month filter)", "Printable forms can be downloaded as PDF"]}, {"v": "1.9.0", "d": "17 Dec 2026", "n": ["Printable forms (F-01 to F-06): print blank for hand-filling, or filled from a record, with signature blocks", "Version number and this What’s new list; a notice when a new version has loaded"]}, {"v": "1.8.0", "d": "17 Dec 2026", "n": ["Refresh keeps the page you were on (forms reopen as their list; Master lists keeps the list)"]}, {"v": "1.7.0", "d": "16 Dec 2026", "n": ["Master lists: government contribution tables, spare parts, fuel stations & cards, lenders", "Customer C001 named Frasec Ventures Corporation; project PRJ001 Pujada Nickel Project"]}, {"v": "1.6.0", "d": "16 Dec 2026", "n": ["Master lists rebuilt: board & shares, equipment / assets, employees (201 file), projects, expense and revenue categories, working shifts, holidays", "Added suppliers, permits & insurance (expiry reminders on the dashboard), positions & pay rates, bank & cash accounts", "Only heavy equipment appears in shift logs and availability"]}, {"v": "1.5.0", "d": "16 Dec 2026", "n": ["+ New entry › Billing opens Prepare billing"]}, {"v": "1.4.0", "d": "16 Dec 2026", "n": ["Dashboard filter by year and month"]}, {"v": "1.3.0", "d": "16 Dec 2026", "n": ["Screens open from this device with no wait while nothing has changed; background refresh", "Font kept with the app", "Data: 2023–2025 expenses imported (616 records)"]}, {"v": "1.2.0", "d": "16 Dec 2026", "n": ["Lists and reports shown at once from the device copy", "Data: 2024–2025 billing imported (48 cutoffs)"]}, {"v": "1.1.0", "d": "16 Dec 2026", "n": ["Faster server and app start; installs with the company logo on phone and desktop"]}, {"v": "1.0.0", "d": "16 Dec 2026", "n": ["FSESC app on Supabase and GitHub Pages: email login, 2026 data imported, edit and delete of voided records"]}];
 /* ================= PRINTABLE FORMS (hard copies for signatures) =================
    Each form prints blank (to fill by hand) or filled from a record already in the app (by its ID).
    The App ID ties the signed paper to the record: write it on the paper after encoding, file papers by it. */
@@ -1813,6 +1822,119 @@ function fuSave(){
 function fuAppr(id){ call('approveFuelMove', [S.token, id], function(r){ msg('fuMsg', 'ok', esc(r.message)); loadFuel(); }, function(m){ ierr('fuMsg', m); }); }
 function fuRej(id){ var x = prompt('Reject ' + id + ' — reason:'); if (x === null) return; call('rejectFuelMove', [S.token, id, x], function(r){ msg('fuMsg', 'ok', esc(r.message)); loadFuel(); }, function(m){ ierr('fuMsg', m); }); }
 function fuVoid(id){ var x = prompt('Void ' + id + ' — reason:'); if (x === null) return; call('voidFuelMove', [S.token, id, x], function(r){ msg('fuMsg', 'ok', esc(r.message)); loadFuel(); }, function(m){ ierr('fuMsg', m); }); }
+/* ================= HISTORICAL DATA REVIEW (v1.12.0) ================= */
+['histSummary', 'histRecords'].forEach(function(f){ SWR[f] = 1; });
+var HS = { batch: '', sel: null, mon: null, rec: null };
+var HS_MN = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function hsTot(x){ return x.unit === 'h' ? Number(x.total).toLocaleString('en-PH', { maximumFractionDigits: 1 }) + ' h' : '₱ ' + peso(x.total); }
+function hsPct(x){ var d = x.verified + x.corrected; return x.records ? Math.round(d / x.records * 100) : 0; }
+function hsBar(x){ var p = hsPct(x); return '<div style="display:flex;align-items:center;gap:6px;min-width:120px"><div style="flex:1;height:7px;border-radius:4px;background:#e8edf3;overflow:hidden"><i style="display:block;height:100%;width:' + p + '%;background:' + (p === 100 ? 'var(--ok)' : 'var(--navy)') + '"></i></div><span style="font-size:12px">' + p + '%</span></div>'; }
+function hsCounts(x){ return '<td class="num">' + x.verified + '</td><td class="num">' + x.corrected + '</td><td class="num">' + (x.flagged ? '<b style="color:var(--bad)">' + x.flagged + '</b>' : 0) + '</td><td class="num">' + x.pending + '</td><td>' + hsBar(x) + '</td>'; }
+function openHist(){ show('scrHist'); loadHist(); }
+function loadHist(){
+  HS.batch = $('hsBatch') ? $('hsBatch').value : HS.batch;
+  call('histSummary', [S.token, { batch: HS.batch }], function(r){
+    if (!$('hsBatch')) $('hsTop').innerHTML = '<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><select id="hsBatch" style="width:auto" onchange="HS.sel=null;HS.mon=null;$(\'hsMon\').innerHTML=\'\';$(\'hsRec\').innerHTML=\'\';loadHist()"><option value="">All import batches</option>' +
+      Object.keys(r.batches).map(function(k){ return '<option value="' + esc(k) + '">' + esc(r.batches[k]) + '</option>'; }).join('') + '</select></div>';
+    var T = r.totals, done = T.verified + T.corrected;
+    $('hsProg').innerHTML = '<div class="kgrid" style="margin:12px 0"><div class="kcard"><div class="kl">Imported records</div><div class="kv">' + T.records.toLocaleString() + '</div></div>' +
+      '<div class="kcard"><div class="kl">Reviewed (verified + corrected)</div><div class="kv">' + done.toLocaleString() + '</div><div class="ks muted">' + (T.records ? Math.round(done / T.records * 100) : 0) + '% done</div></div>' +
+      '<div class="kcard"><div class="kl">Verified</div><div class="kv">' + T.verified.toLocaleString() + '</div></div><div class="kcard"><div class="kl">Corrected</div><div class="kv">' + T.corrected.toLocaleString() + '</div></div>' +
+      '<div class="kcard"><div class="kl">Flagged (open questions)</div><div class="kv" style="color:' + (T.flagged ? 'var(--bad)' : 'inherit') + '">' + T.flagged.toLocaleString() + '</div></div></div>';
+    $('hsSum').innerHTML = r.rows.map(function(x, i){
+      var on = HS.sel && HS.sel.ds === x.ds && HS.sel.src === x.src && HS.sel.year === x.year;
+      return '<tr style="cursor:pointer' + (on ? ';background:#fff7e0' : '') + '" onclick="hsYear(' + i + ')"><td><b>' + esc(x.label) + '</b></td><td class="muted">' + esc(x.batch) + '</td><td>' + esc(x.year) + '</td><td class="num">' + x.records.toLocaleString() + '</td><td class="num">' + hsTot(x) + '</td>' + hsCounts(x) + '</tr>';
+    }).join('') || '<tr><td colspan="10" class="muted">No imported data.</td></tr>';
+    HS.rows = r.rows;
+    if (HS.sel) hsYear(null, true);
+  }, function(m){ ierr('hsMsg', m); });
+}
+function hsYear(i, keep){
+  if (i !== null) { var x = HS.rows[i]; HS.sel = { ds: x.ds, src: x.src, year: x.year, label: x.label, batch: x.batch }; HS.mon = null; $('hsRec').innerHTML = ''; Array.prototype.forEach.call(document.querySelectorAll('#hsSum tr'), function(t, k){ t.style.background = k === i ? '#fff7e0' : ''; }); }
+  var s = HS.sel;
+  call('histSummary', [S.token, { ds: s.ds, src: s.src, year: s.year }], function(r){
+    $('hsMon').innerHTML = '<div class="panel" style="margin:14px 0"><h3>' + esc(s.label) + ' · ' + esc(s.batch) + ' · ' + esc(s.year) + ' <span class="muted" style="font-weight:400">· pick a month</span></h3><div class="scroll"><table><thead><tr><th>Month</th><th class="num">Records</th><th class="num">Total</th><th class="num">Verified</th><th class="num">Corrected</th><th class="num">Flagged</th><th class="num">Not reviewed</th><th>Progress</th><th></th></tr></thead><tbody>' +
+      r.rows.map(function(x){ var on = HS.mon === x.month; return '<tr' + (on ? ' style="background:#fff7e0"' : '') + '><td><b>' + HS_MN[Number(x.month)] + ' ' + esc(x.year) + '</b></td><td class="num">' + x.records + '</td><td class="num">' + hsTot(x) + '</td>' + hsCounts(x) +
+        '<td><button class="btn ghost small" onclick="hsOpen(\'' + x.month + '\')">Open records</button></td></tr>'; }).join('') + '</tbody></table></div>' +
+      '<div class="row" style="margin-top:8px"><button class="btn ghost small" onclick="hsOpen(\'\')">Open the whole year</button></div></div>';
+    if (keep && HS.mon !== null) hsOpen(HS.mon, true);
+  }, function(m){ ierr('hsMsg', m); });
+}
+function hsOpen(month, keep){
+  HS.mon = month; var s = HS.sel, st = $('hsSt') ? $('hsSt').value : '', q = $('hsQ') ? $('hsQ').value : '';
+  if (!keep) { st = ''; q = ''; }
+  call('histRecords', [S.token, { ds: s.ds, src: s.src, year: s.year, month: month, status: st, search: q }], function(r){
+    HS.rec = r; hsRender(st, q);
+    if (!keep) { $('hsRec').scrollIntoView({ behavior: 'smooth' }); Array.prototype.forEach.call(document.querySelectorAll('#hsMon tbody tr'), function(t){ t.style.background = t.textContent.indexOf(HS_MN[Number(month)] + ' ') === 0 ? '#fff7e0' : ''; }); }
+  }, function(m){ ierr('hsMsg', m); });
+}
+function hsOpt(list, v, blank){
+  var o = (blank ? '<option value="">—</option>' : ''), seen = false;
+  (list || []).forEach(function(x){ var val = x && x.v !== undefined ? x.v : x, t = x && x.t !== undefined ? x.t : x; if (String(val) === String(v)) seen = true; o += '<option value="' + esc(val) + '"' + (String(val) === String(v) ? ' selected' : '') + '>' + esc(t) + '</option>'; });
+  if (!seen && v !== '' && v !== null && v !== undefined) o = '<option value="' + esc(v) + '" selected>' + esc(v) + ' (not in list)</option>' + o;
+  return o;
+}
+function hsInp(id, f, v, lists){
+  var st = 'min-width:' + (f.w || (f.t === 'date' ? 130 : f.t === 'sel' ? 120 : f.t === 'text' ? 130 : 90)) + 'px', ev = ' oninput="hsChg(this)" onchange="hsChg(this)" data-o="' + esc(v) + '"';
+  if (f.t === 'sel') return '<select id="' + id + '" style="' + st + '"' + ev + '>' + hsOpt(lists[f.list], v, f.blank) + '</select>';
+  if (f.t === 'date') return '<input type="date" id="' + id + '" value="' + esc(v) + '" max="' + S.boot.today + '" style="' + st + '"' + ev + '>';
+  return '<input id="' + id + '" value="' + esc(v) + '" style="' + st + (f.t === 'text' ? '' : ';text-align:right') + '"' + (f.t === 'text' ? '' : ' inputmode="decimal"') + ev + '>';
+}
+function hsChg(el){ var tr = el.closest('tr'), ch = Array.prototype.some.call(tr.querySelectorAll('[data-o]'), function(x){ return String(x.value) !== String(x.dataset.o); }); tr.classList.toggle('hsChg', ch); var b = tr.querySelector('.hsSave'); if (b) b.disabled = !ch; }
+function hsRender(st, q){
+  var r = HS.rec, s = HS.sel, pill = { Verified: 'Approved', Corrected: 'Submitted', Flagged: 'Void', 'Not reviewed': 'Returned' };
+  var head = '<th><input type="checkbox" style="width:auto" onclick="Array.prototype.forEach.call(document.querySelectorAll(\'.hsPick\'), function(c){ c.checked = this.checked; }, this)"></th><th>Record · review</th><th></th>' +
+    r.shown.map(function(k){ return '<th>' + esc(k.replace(/_/g, ' ')) + '</th>'; }).join('') + r.fields.map(function(f){ return '<th>' + esc(f.l) + '</th>'; }).join('') + '<th class="num">Total</th>';
+  var body = r.rows.map(function(x, i){
+    var h = '<tr id="hsr_' + i + '"><td><input type="checkbox" class="hsPick" data-i="' + i + '" style="width:auto"></td>' +
+      '<td style="min-width:170px"><b>' + esc(x.id) + '</b> <span class="muted">' + esc(x.date) + '</span><br><span class="pill ' + pill[x.review.status] + '">' + esc(x.review.status) + '</span>' +
+      (x.review.note ? '<br><span style="font-size:12px">' + esc(x.review.note) + '</span>' : '') + (x.review.by ? '<br><span class="muted" style="font-size:11px">' + esc(x.review.by) + ' · ' + esc(x.review.at) + '</span>' : '') + '</td>' +
+      '<td><div style="display:flex;flex-direction:column;gap:4px;min-width:84px"><button class="btn small hsSave" disabled onclick="hsSave(' + i + ')">Save</button><button class="btn ghost small" onclick="hsMark([' + i + '],\'Verified\')">Verify</button><button class="btn ghost small" onclick="hsMark([' + i + '],\'Flagged\')">Flag</button>' +
+      (r.child ? '<button class="btn ghost small" onclick="$(\'hsk_' + i + '\').classList.toggle(\'hidden\')">' + esc(r.child.label) + ' (' + (x.kids || []).length + ')</button>' : '') + '</div></td>' +
+      r.shown.map(function(k){ var v = x.shown[k]; return '<td class="muted" style="white-space:nowrap">' + (typeof v === 'number' || /^-?\d+(\.\d+)?$/.test(String(v)) && /net|vat|wht|amount|principal|balance|receivable/.test(k) ? peso(v) : esc(v)) + '</td>'; }).join('') +
+      r.fields.map(function(f){ return '<td>' + hsInp('hs_' + i + '_' + f.k, f, x.vals[f.k], r.lists) + '</td>'; }).join('') +
+      '<td class="num" style="white-space:nowrap">' + (s.ds === 'prod' ? Number(x.total).toLocaleString('en-PH', { maximumFractionDigits: 1 }) + ' h' : peso(x.total)) + '</td></tr>';
+    if (r.child) h += '<tr id="hsk_' + i + '" class="hidden"><td></td><td colspan="' + (r.shown.length + r.fields.length + 3) + '" style="background:#f7f9fc"><table style="width:auto"><thead><tr><th>' + esc(r.child.label) + '</th>' + r.child.fields.map(function(f){ return '<th>' + esc(f.l) + '</th>'; }).join('') + '<th></th></tr></thead><tbody>' +
+      (x.kids || []).map(function(c, j){ return '<tr><td><b>' + esc(c.id) + '</b></td>' + r.child.fields.map(function(f){ return '<td>' + hsInp('hsc_' + i + '_' + j + '_' + f.k, f, c.vals[f.k], r.lists) + '</td>'; }).join('') +
+        '<td><button class="btn small hsSave" disabled onclick="hsSaveKid(' + i + ',' + j + ')">Save</button></td></tr>'; }).join('') + '</tbody></table></td></tr>';
+    return h;
+  }).join('');
+  $('hsRec').innerHTML = '<div class="panel" style="margin:14px 0"><h3>' + esc(r.label) + ' · ' + esc(s.batch) + ' · ' + (HS.mon ? HS_MN[Number(HS.mon)] + ' ' : '') + esc(s.year) + ' <span class="muted" style="font-weight:400">· ' + r.rows.length + ' record(s)</span></h3>' +
+    '<p class="muted" style="margin:4px 0 10px;font-size:13px">Check each record against the source (receipt, SOA, EUR, bank statement). <b>Verify</b> what is right, <b>Flag</b> what needs an answer, or correct the cells and <b>Save</b> with the reason. Every change is kept in the audit log with the old and new value.' + (r.note ? ' ' + esc(r.note) : '') + '</p>' +
+    '<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><select id="hsSt" style="width:auto" onchange="hsOpen(HS.mon, true)"><option value="">All review statuses</option>' + r.statuses.map(function(t){ return '<option' + (t === st ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select>' +
+    '<input id="hsQ" value="' + esc(q || '') + '" placeholder="Search in these records" style="max-width:220px" onkeydown="if(event.key===\'Enter\')hsOpen(HS.mon, true)">' +
+    '<button class="btn small" onclick="hsMark(null,\'Verified\')">Verify selected</button><button class="btn ghost small" onclick="hsMark(null,\'Flagged\')">Flag selected</button><button class="btn ghost small" onclick="hsMark(null,\'Not reviewed\')">Reset selected</button>' +
+    '<button class="btn ghost small" onclick="hsCsv()">Download CSV</button></div><div id="hsRMsg"></div>' +
+    '<div class="scroll"><table class="hsTab"><thead><tr>' + head + '</tr></thead><tbody>' + (body || '<tr><td colspan="20" class="muted">No records.</td></tr>') + '</tbody></table></div></div>';
+}
+function hsDiff(prefix, fields, vals){ var ch = {}; fields.forEach(function(f){ var el = $(prefix + f.k); if (el && String(el.value) !== String(vals[f.k] === null || vals[f.k] === undefined ? '' : vals[f.k])) ch[f.k] = el.value; }); return ch; }
+function hsAfter(r){ if (!r.ok) return msg('hsRMsg', 'err', 'Please fix:' + list(r.errors)); msg('hsMsg', 'ok', esc(r.message)); loadHist(); }
+function hsSave(i){
+  var x = HS.rec.rows[i], ch = hsDiff('hs_' + i + '_', HS.rec.fields, x.vals);
+  var why = prompt('Correct ' + x.id + ' (' + Object.keys(ch).join(', ') + ').\nReason and source checked (e.g. "OR 5521 shows 1,234.50"):'); if (why === null) return;
+  call('histSave', [S.token, HS.rec.ds, x.id, ch, why], hsAfter, function(m){ ierr('hsRMsg', m); });
+}
+function hsSaveKid(i, j){
+  var c = HS.rec.rows[i].kids[j], ch = hsDiff('hsc_' + i + '_' + j + '_', HS.rec.child.fields, c.vals);
+  var why = prompt('Correct ' + c.id + ' (' + Object.keys(ch).join(', ') + ').\nReason and source checked:'); if (why === null) return;
+  call('histSave', [S.token, HS.rec.child.ds, c.id, ch, why], hsAfter, function(m){ ierr('hsRMsg', m); });
+}
+function hsMark(idx, status){
+  if (!idx) idx = Array.prototype.filter.call(document.querySelectorAll('.hsPick'), function(c){ return c.checked; }).map(function(c){ return Number(c.dataset.i); });
+  if (!idx.length) return msg('hsRMsg', 'err', 'Tick the records first.');
+  var note = '';
+  if (status === 'Flagged') { note = prompt('Flag ' + idx.length + ' record(s): what is wrong or what must be checked?'); if (note === null) return; }
+  else if (status === 'Not reviewed' && !confirm('Reset ' + idx.length + ' record(s) to Not reviewed?')) return;
+  var items = idx.map(function(i){ return { ds: HS.rec.ds, id: HS.rec.rows[i].id }; });
+  call('histReview', [S.token, items, status, note], hsAfter, function(m){ ierr('hsRMsg', m); });
+}
+function hsCsv(){
+  var r = HS.rec, q = function(v){ v = v === null || v === undefined ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  var lines = [['Record', 'Date', 'Batch'].concat(r.shown, r.fields.map(function(f){ return f.l; }), ['Total', 'Review status', 'Review note', 'Reviewed by', 'Reviewed at']).map(q).join(',')];
+  r.rows.forEach(function(x){ lines.push([x.id, x.date, x.src].concat(r.shown.map(function(k){ return x.shown[k]; }), r.fields.map(function(f){ return x.vals[f.k]; }), [x.total, x.review.status, x.review.note, x.review.by, x.review.at]).map(q).join(',')); });
+  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv' }));
+  a.download = 'FSESC review ' + r.label.replace(/[^A-Za-z0-9 ]/g, '') + ' ' + HS.sel.year + (HS.mon ? '-' + HS.mon : '') + '.csv'; a.click();
+}
 function fillSelect(id, items){ $(id).innerHTML = '<option value="">— choose —</option>' + items.map(function(i){ return '<option>'+esc(i)+'</option>'; }).join(''); }
 
 /* ---------- home ---------- */
@@ -1844,6 +1966,7 @@ function navItems(){
     { g:'Warehouse', label:'Purchase requests', icon:'cart', scr:'scrPR', on:has('pr.create')||has('pr.approve')||has('inv.view'), go:function(){ openPR(); }, sub:'Stock check before approval' },
     { g:'Warehouse', label:'Fuel truck', icon:'fuel', scr:'scrFuel', on:has('inv.view'), go:openFuel, sub:'Receive, dispense, dip' },
     { g:'Forms', label:'Printable forms', icon:'file', scr:'scrForms', on:true, go:openForms, sub:'Blank or filled, for signatures' },
+    { g:'Administration', label:'Historical data review', icon:'check', scr:'scrHist', on:has('hist.review'), go:openHist, sub:'Check, verify, correct imports' },
     { g:'Administration', label:'Users', icon:'user', scr:'scrUsers', on:has('users.manage'), go:function(){ show('scrUsers'); loadUsers(); }, sub:'Logins, roles, PINs' },
     { g:'Administration', label:'Master lists', icon:'list', scr:'scrMasters', on:has('masters.manage'), go:openMasters, sub:'Board, assets, employees, projects' }
   ].filter(function(x){ return x.on; });
