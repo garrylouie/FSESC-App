@@ -910,6 +910,7 @@ function ccPut(e){
   ccStore('readwrite', function(s){ drop.forEach(function(k){ s.delete(k); }); });
 }
 function swrClear(){
+  try { sessionStorage.removeItem('fsesc-last'); sessionStorage.removeItem('fsesc-last-ml'); } catch(e){}
   CC.mem = {}; CC.uid = null; CC.ready = null; CC.dv = 0; CC.wdv = 0; CC.last = {};
   ccStore('readwrite', function(s){ s.clear(); });
   try { Object.keys(localStorage).forEach(function(k){ if (k.indexOf('fsesc-c:') === 0 || k === 'fsesc-dirty') localStorage.removeItem(k); }); } catch(e){}
@@ -998,6 +999,7 @@ var TITLES = { scrHome:['Home','Home'], scrDash:['Home','Dashboard'], scrExpForm
   scrLogin:['',''], scrPin:['',''], scrSetup:['',''] };
 var NAV_OF = {};
 function show(id){
+  lastPageSave(id);
   CC.nav++; CC.navT = Date.now();
   if (id === 'scrHome' && S.boot && has('dash.view') && !show._dash) { show._dash = true; openDash(); show._dash = false; return; }
   document.body.classList.toggle('auth', id === 'scrLogin' || id === 'scrPin' || id === 'scrSetup');
@@ -1006,6 +1008,18 @@ function show(id){
   Array.prototype.forEach.call(document.querySelectorAll('.navi[data-scr]'), function(n){ n.classList.toggle('active', n.dataset.scr === (NAV_OF[id] || id)); });
   toggleSide(false); $('ctaMenu').classList.add('hidden');
   showRaw(id);
+}
+function lastPageSave(id){
+  if (!S.boot || /^scr(Login|Setup|Pin)$/.test(id)) return;
+  var v = (typeof NAV_OF !== 'undefined' && NAV_OF[id]) || id;
+  try { sessionStorage.setItem('fsesc-last', v); } catch(e){}
+}
+function lastPageOpen(){
+  var v = null; try { v = sessionStorage.getItem('fsesc-last'); } catch(e){}
+  var it = v && v !== 'scrDash' && v !== 'scrHome' ? navItems().filter(function(x){ return x.scr === v; })[0] : null;
+  if (!it) { show('scrHome'); return; }
+  if (v === 'scrMasters') { var ml = null; try { ml = sessionStorage.getItem('fsesc-last-ml'); } catch(e){} if (ml) { openMastersAt(ml); return; } }
+  it.go();
 }
 function toggleSide(on){ document.body.classList.toggle('sideOpen', !!on); }
 function showRaw(id){ ['scrLogin','scrSetup','scrPin','scrHome','scrExpForm','scrExpList','scrProdForm','scrProdList','scrUsers','scrMasters','scrAvail','scrGaps','scrDown','scrMaint','scrWO','scrPM','scrBill','scrInv','scrLoans','scrAdv','scrAtt','scrInc','scrDash','scrFS','scrPerf'].forEach(function(s){ $(s).classList.toggle('hidden', s!==id); }); window.scrollTo(0,0); }
@@ -1116,7 +1130,7 @@ function boot(stay){
     $('plOp').innerHTML = '<option value="">All operators</option>' + b.operators.map(function(o){ return '<option value="'+esc(o.id)+'">'+esc(o.name)+'</option>'; }).join('');
     $('plOp').classList.toggle('hidden', !has('prod.view'));
     $('btnVerifyAll').classList.toggle('hidden', !has('prod.verify'));
-    renderTiles(); if (!stay && first) show('scrHome');
+    renderTiles(); if (!stay && first) lastPageOpen();
   });
 }
 function fillSelect(id, items){ $(id).innerHTML = '<option value="">— choose —</option>' + items.map(function(i){ return '<option>'+esc(i)+'</option>'; }).join(''); }
@@ -2281,6 +2295,7 @@ function openMasters(){
 function openMastersAt(t){ $('mlTable').innerHTML = '<option value="'+t+'" selected></option>'; openMasters(); }
 function curM(){ return ML.meta.masters[$('mlTable').value]; }
 function loadMaster(){
+  try { if ($('mlTable').value) sessionStorage.setItem('fsesc-last-ml', $('mlTable').value); } catch(e){}
   var t = $('mlTable').value, M = curM();
   call('listMaster', [S.token, t], function(rows){
     ML.rows = rows; masterForm();
