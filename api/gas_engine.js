@@ -2820,7 +2820,7 @@ export function createEngine(ENV) {
   
       Object.keys(rec).forEach(function (k) { if (k.charAt(0) === '_') delete rec[k]; });
       if (isNew) {
-        if (M.autoId) {
+        if (M.autoId && !rec[M.key]) {
           var max = rows.reduce(function (m, r) { return Math.max(m, Number(String(r[M.key]).replace(/\D/g, '')) || 0); }, 0);
           rec[M.key] = M.autoId + ('00' + (max + 1)).slice(-3);
         }
@@ -3510,6 +3510,11 @@ export function createEngine(ENV) {
     Object.keys(NEW).forEach(function (t) { if (!SCHEMA[t]) SCHEMA[t] = Object.keys(TYPES[t] || {}); });
   })();
 
+  /** Warehouse item coding (v1.11.1): every item gets an internal ITEM CODE = type prefix + 4-digit number, e.g. SP-0001.
+      The PART NO. is the maker's (OEM) number, used only for equipment and vehicle parts; it is never the stock key. */
+  var ITEM_CODES = { 'Spare part': 'SP', 'Filter': 'FL', 'Lubricant / oil': 'LB', 'Tire / battery': 'TB', 'Welding supply': 'WS',
+                     'Tool': 'TL', 'Consumable': 'CN', 'Office supply': 'OF', 'Other': 'OT' };
+  var PART_NO_TYPES = ['Spare part', 'Filter', 'Tire / battery'];   // equipment / vehicle parts carry the maker's part no.
   var FLEET_TYPES_ = ['', 'Heavy equipment'];
   /** heavy equipment only: shift logs, availability and unlogged-time use this; other assets (vehicles, office…) do not */
   function isFleet_(u) { return FLEET_TYPES_.indexOf(String(u.asset_type || '')) >= 0; }
@@ -3638,13 +3643,15 @@ export function createEngine(ENV) {
       { k: 'employer_share', label: 'Employer share (PHP, or % if Percent)', type: 'num', req: true },
       { k: 'ec_share', label: 'EC / other employer amount (PHP)', type: 'num' }, ACTIVE_, NOTES_ ] },
 
-    spare_parts: { group: 'Added lists', label: 'Warehouse items (spare parts, filters, lubes, supplies)', key: 'part_no', fields: [
-      { k: 'part_no', label: 'Part / item no.', req: true },
+    spare_parts: { group: 'Added lists', label: 'Warehouse items (item code = SP spare part · FL filter · LB lube/oil · TB tire/battery · WS welding · TL tool · CN consumable · OF office · OT other)', key: 'item_code', autoId: 'IT', fields: [
+      { k: 'item_code', label: 'Item code (assigned from the item type)', auto: true },
+      { k: 'item_type', label: 'Item type (sets the code prefix; cannot be changed later)', req: true, dflt: 'Spare part', options: Object.keys(ITEM_CODES) },
       { k: 'description', label: 'Description', req: true },
-      { k: 'item_type', label: 'Item type', req: true, dflt: 'Spare part', options: ['Spare part', 'Filter', 'Lubricant / oil', 'Tire / battery', 'Welding supply', 'Tool', 'Consumable', 'Office supply', 'Other'] },
+      { k: 'part_no', label: 'Part no. (maker / OEM; required for spare parts, only for spare parts, filters, tires / batteries)' },
+      { k: 'brand', label: 'Brand / maker' },
+      { k: 'equipment_class', label: 'Fits equipment class (blank = any)', ref: 'class' },
       { k: 'uom', label: 'Unit of measure (pc, set, liter, pail…)', req: true },
       { k: 'bin_location', label: 'Bin / shelf location' },
-      { k: 'equipment_class', label: 'For equipment class (blank = any)', ref: 'class' },
       { k: 'supplier_id', label: 'Usual supplier', ref: 'supplier' },
       { k: 'standard_cost', label: 'Standard cost (PHP)', type: 'num' },
       { k: 'reorder_level', label: 'Reorder level (qty)', type: 'num' }, ACTIVE_, NOTES_ ] },
@@ -3731,6 +3738,22 @@ export function createEngine(ENV) {
       errors.push('There is already a holiday on ' + rec._date + '.');
     if (table === 'cash_accounts' && rec.account_ref && !/^\d{4}$/.test(rec.account_ref)) errors.push('Account no.: enter the last 4 digits only.');
     if (table === 'fuel_sources' && rec.card_ref && !/^\d{4}$/.test(rec.card_ref)) errors.push('Card no.: enter the last 4 digits only.');
+    if (table === 'spare_parts') {
+      if (!isNew && existing && rec.item_type && rec.item_type !== existing.item_type)
+        errors.push('Item type cannot be changed: it sets the item code (' + existing.item_code + '). Deactivate this item and add a new one.');
+      if (rec.part_no) rec.part_no = String(rec.part_no).trim().toUpperCase();
+      if (rec.item_type === 'Spare part' && !rec.part_no) errors.push('Spare parts need the maker’s part no. (from the parts book, old part or label).');
+      if (rec.part_no && PART_NO_TYPES.indexOf(rec.item_type) < 0) errors.push('Part no. is only for equipment and vehicle parts (spare parts, filters, tires / batteries). Leave it blank for ' + String(rec.item_type).toLowerCase() + '; the item code identifies it.');
+      if (rec.part_no) {
+        var key = function (x) { return String(x.part_no || '').toUpperCase() + '|' + String(x.brand || '').trim().toUpperCase(); };
+        var dup = rows.filter(function (r) { return r.active === true && key(r) === key(rec) && (isNew || r.item_code !== existing.item_code); })[0];
+        if (dup) errors.push('Part no. ' + rec.part_no + (rec.brand ? ' (' + rec.brand + ')' : '') + ' is already item ' + dup.item_code + ' · ' + dup.description + '.');
+      }
+      if (isNew && !errors.length) {
+        var pre = ITEM_CODES[rec.item_type], max = rows.reduce(function (m, r) { var x = /^([A-Z]{2})-(\d+)$/.exec(String(r.item_code || '')); return x && x[1] === pre ? Math.max(m, Number(x[2])) : m; }, 0);
+        rec.item_code = pre + '-' + ('000' + (max + 1)).slice(-4);
+      }
+    }
     if (table === 'lenders') idCheck('tin', 'TIN', [9, 12, 14]);
     if (table === 'gov_contributions') {
       if (rec.salary_from !== '' && rec.salary_to !== '' && rec.salary_to !== undefined && rec.salary_from !== undefined && rec.salary_to < rec.salary_from) errors.push('Salary to cannot be below salary from.');
@@ -3923,7 +3946,7 @@ export function createEngine(ENV) {
     if (typeof ROLES !== 'undefined' && ROLES && ROLES.indexOf('Warehouse') < 0) ROLES.push('Warehouse');   // login roles are listed in core.js
   })();
 
-  var INV_TYPES = ['Spare part', 'Filter', 'Lubricant / oil', 'Tire / battery', 'Welding supply', 'Tool', 'Consumable', 'Office supply', 'Other'];
+  var INV_TYPES = Object.keys(ITEM_CODES);
   var INV_IN = { 'Opening count': 1, 'Receipt': 1, 'Return': 1 };
   var PR_STATUS = ['For stock check', 'For approval', 'Approved', 'Closed', 'Rejected'];
 
@@ -3942,11 +3965,11 @@ export function createEngine(ENV) {
   /** per item: on hand, average cost (weighted over costed receipts / counts), reserved for approved PRs, available */
   function invStock_() {
     var S = {};
-    read_('spare_parts').forEach(function (p) { S[p.part_no] = { part: p, qty: 0, cin: 0, camt: 0, reserved: 0, pending: 0 }; });
-    var get = function (k) { return S[k] || (S[k] = { part: { part_no: k, description: '(not in catalog)', active: false }, qty: 0, cin: 0, camt: 0, reserved: 0, pending: 0 }); };
+    read_('spare_parts').forEach(function (p) { S[p.item_code] = { part: p, qty: 0, cin: 0, camt: 0, reserved: 0, pending: 0 }; });
+    var get = function (k) { return S[k] || (S[k] = { part: { item_code: k, description: '(not in catalog)', active: false }, qty: 0, cin: 0, camt: 0, reserved: 0, pending: 0 }); };
     read_('stock_moves').forEach(function (m) {
-      if (m.void === true || !m.part_no) return;
-      var s = get(m.part_no);
+      if (m.void === true || !m.item_code) return;
+      var s = get(m.item_code);
       if (m.status === 'For approval') { s.pending++; return; }
       if (m.status !== 'Posted') return;
       var i = Number(m.qty_in) || 0, o = Number(m.qty_out) || 0;
@@ -3955,8 +3978,8 @@ export function createEngine(ENV) {
     });
     var prs = {}; read_('purchase_requests').forEach(function (p) { prs[p.pr_id] = p; });
     read_('pr_lines').forEach(function (l) {
-      var p = prs[l.pr_id]; if (l.void === true || !l.part_no || !p || p.void === true || p.status !== 'Approved') return;
-      var r = (Number(l.from_stock_qty) || 0) - (Number(l.issued_qty) || 0); if (r > 0) get(l.part_no).reserved += r;
+      var p = prs[l.pr_id]; if (l.void === true || !l.item_code || !p || p.void === true || p.status !== 'Approved') return;
+      var r = (Number(l.from_stock_qty) || 0) - (Number(l.issued_qty) || 0); if (r > 0) get(l.item_code).reserved += r;
     });
     Object.keys(S).forEach(function (k) {
       var s = S[k]; s.qty = invQ_(s.qty); s.reserved = invQ_(s.reserved);
@@ -3967,7 +3990,7 @@ export function createEngine(ENV) {
   }
   function invRow_(s) {
     var p = s.part, re = Number(p.reorder_level);
-    return { part_no: p.part_no, description: p.description, uom: p.uom || '', item_type: p.item_type || '', bin: p.bin_location || '',
+    return { item_code: p.item_code, part_no: p.part_no || '', brand: p.brand || '', description: p.description, uom: p.uom || '', item_type: p.item_type || '', bin: p.bin_location || '',
       equipment_class: p.equipment_class || '', active: p.active === true, on_hand: s.qty, reserved: s.reserved, available: s.available,
       reorder_level: isNaN(re) || p.reorder_level === '' ? null : re, low: !isNaN(re) && p.reorder_level !== '' && s.qty <= re,
       avg_cost: s.avg, value: round2_(s.qty * s.avg), pending: s.pending };
@@ -3981,17 +4004,17 @@ export function createEngine(ENV) {
       if (!r.active && !r.on_hand && !r.pending) return false;
       if (opts.type && r.item_type !== opts.type) return false;
       if (opts.low && !r.low) return false;
-      return !q || (r.part_no + ' ' + r.description + ' ' + r.bin + ' ' + r.equipment_class).toLowerCase().indexOf(q) > -1;
-    }).sort(function (a, b) { return String(a.part_no).localeCompare(String(b.part_no)); });
+      return !q || (r.item_code + ' ' + r.part_no + ' ' + r.brand + ' ' + r.description + ' ' + r.bin + ' ' + r.equipment_class).toLowerCase().indexOf(q) > -1;
+    }).sort(function (a, b) { return String(a.item_code).localeCompare(String(b.item_code)); });
     var pend = read_('stock_moves').filter(function (m) { return m.void !== true && m.status === 'For approval'; }).map(invMoveOut_);
     return { rows: rows, types: INV_TYPES, pending: pend, value: round2_(rows.reduce(function (s, r) { return s + r.value; }, 0)),
       low: rows.filter(function (r) { return r.low && r.active; }).length,
       units: read_('units').filter(function (u) { return u.active === true; }).map(function (u) { return u.unit_no; }),
       open_wos: read_('work_orders').filter(function (w) { return w.void !== true && ['Completed', 'Cancelled'].indexOf(w.status) < 0; }).map(function (w) { return { id: w.wo_id, unit: w.unit_no, problem: w.problem }; }),
-      catalog: read_('spare_parts').filter(function (p) { return p.active === true; }).map(function (p) { return { id: p.part_no, d: p.description, u: p.uom || '' }; }) };
+      catalog: read_('spare_parts').filter(function (p) { return p.active === true; }).map(function (p) { return { id: p.item_code, p: p.part_no || '', d: p.description, u: p.uom || '' }; }) };
   }
   function invMoveOut_(m) {
-    return { move_id: m.move_id, date: invD_(m.date), part_no: m.part_no, move_type: m.move_type, qty_in: Number(m.qty_in) || 0, qty_out: Number(m.qty_out) || 0,
+    return { move_id: m.move_id, date: invD_(m.date), item_code: m.item_code, move_type: m.move_type, qty_in: Number(m.qty_in) || 0, qty_out: Number(m.qty_out) || 0,
       unit_cost: Number(m.unit_cost) || 0, amount: Number(m.amount) || 0, ref_doc: m.ref_doc, pr_id: m.pr_id, expense_id: m.expense_id, wo_id: m.wo_id,
       unit_no: m.unit_no, issued_to: m.issued_to, remarks: m.remarks, status: m.status, void: m.void === true, approved_by: m.approved_by, created_by: m.created_by,
       created_at: String(m.created_at || '').slice(0, 16) };
@@ -3999,13 +4022,13 @@ export function createEngine(ENV) {
   function listStockMoves(token, opts) {
     var me = session_(token); require_(me, 'inv.view'); opts = opts || {};
     var from = opts.from || addDays_(today_(), -30), to = opts.to || today_(), cat = {};
-    read_('spare_parts').forEach(function (p) { cat[p.part_no] = p.description; });
+    read_('spare_parts').forEach(function (p) { cat[p.item_code] = p; });
     var rows = read_('stock_moves').filter(function (m) {
       var d = invD_(m.date); if (d < from || d > to) return false;
-      if (opts.part_no && m.part_no !== opts.part_no) return false;
+      if (opts.item_code && m.item_code !== opts.item_code) return false;
       if (opts.move_type && m.move_type !== opts.move_type) return false;
       return opts.voided ? true : m.void !== true;
-    }).map(function (m) { var o = invMoveOut_(m); o.description = cat[m.part_no] || ''; return o; })
+    }).map(function (m) { var o = invMoveOut_(m); o.description = (cat[m.item_code] || {}).description || ''; o.part_no = (cat[m.item_code] || {}).part_no || ''; o.uom = (cat[m.item_code] || {}).uom || ''; return o; })
       .sort(function (a, b) { return (b.date + b.move_id).localeCompare(a.date + a.move_id); });
     return { rows: rows, from: from, to: to };
   }
@@ -4019,11 +4042,11 @@ export function createEngine(ENV) {
   function saveStockMove(token, d) {
     var me = session_(token); require_(me, 'inv.manage'); d = d || {};
     return withLock_(function () {
-      var errors = [], t = String(d.move_type || ''), S = invStock_(), s = S[d.part_no], qty = invN_(d.qty), cost = invN_(d.unit_cost);
+      var errors = [], t = String(d.move_type || ''), S = invStock_(), s = S[d.item_code], qty = invN_(d.qty), cost = invN_(d.unit_cost);
       ['ref_doc', 'wo_id', 'unit_no', 'expense_id', 'issued_to', 'remarks'].forEach(function (k) { d[k] = String(d[k] || '').trim(); });
       d.ref_doc = d.ref_doc.toUpperCase(); d.wo_id = d.wo_id.toUpperCase(); d.expense_id = d.expense_id.toUpperCase();
       if (['Receipt', 'Issue', 'Return', 'Opening count'].indexOf(t) < 0) errors.push('Choose the kind of entry.');
-      if (!s || s.part.active !== true) errors.push('Choose an item from the catalog (Master lists › Warehouse items).');
+      if (!s || s.part.active !== true) errors.push('Choose the item code (Master lists › Warehouse items).');
       invDateErr_(d.date, errors);
       if (t === 'Opening count') { if (isNaN(qty) || qty < 0) errors.push('Counted quantity must be 0 or more.'); }
       else if (isNaN(qty) || qty <= 0) errors.push('Quantity must be above 0.');
@@ -4033,12 +4056,12 @@ export function createEngine(ENV) {
       if ((t === 'Issue' || t === 'Return') && !d.unit_no && !d.wo_id && !d.issued_to) errors.push('Say where it went: unit, work order or person.');
       if (t === 'Issue' && s && qty > s.available + 1e-9)
         errors.push('Only ' + s.available + ' ' + (s.part.uom || '') + ' available (' + s.qty + ' on hand, ' + s.reserved + ' reserved for approved PRs).');
-      if (t === 'Opening count' && read_('stock_moves').some(function (m) { return m.void !== true && m.part_no === d.part_no && m.move_type === 'Opening count' && m.status !== 'Rejected'; }))
+      if (t === 'Opening count' && read_('stock_moves').some(function (m) { return m.void !== true && m.item_code === d.item_code && m.move_type === 'Opening count' && m.status !== 'Rejected'; }))
         errors.push('This item already has an opening count. Use Physical count for later counts.');
       invRefs_(d, errors);
       if (errors.length) return { ok: false, errors: errors };
       var id = nextId_('STK'), ucost = t === 'Issue' ? s.avg : (isNaN(cost) ? s.avg : cost), q = invQ_(qty);
-      append_('stock_moves', invMerge_({ move_id: id, date: parseDate_(d.date), part_no: d.part_no, move_type: t,
+      append_('stock_moves', invMerge_({ move_id: id, date: parseDate_(d.date), item_code: d.item_code, move_type: t,
         qty_in: INV_IN[t] ? q : 0, qty_out: INV_IN[t] ? 0 : q, unit_cost: ucost, amount: round2_(q * ucost), ref_doc: d.ref_doc,
         pr_id: '', pr_line_id: '', expense_id: d.expense_id, wo_id: d.wo_id, unit_no: d.unit_no, issued_to: d.issued_to, remarks: d.remarks,
         status: t === 'Opening count' ? 'For approval' : 'Posted', approved_by: '', approved_at: '' }, invStamp_(me)));
@@ -4055,17 +4078,17 @@ export function createEngine(ENV) {
       if (String(d.ref_doc || '').trim().length < 2) errors.push('Enter the count sheet no.');
       (d.rows || []).forEach(function (r) {
         if (r.counted === '' || r.counted === null || r.counted === undefined) return;
-        var c = invN_(r.counted), s = S[r.part_no];
-        if (!s) return errors.push(r.part_no + ': not in the catalog.');
-        if (isNaN(c) || c < 0) return errors.push(r.part_no + ': counted quantity must be 0 or more.');
-        if (s.pending) return errors.push(r.part_no + ': has an entry waiting for approval; approve or reject it first.');
+        var c = invN_(r.counted), s = S[r.item_code];
+        if (!s) return errors.push(r.item_code + ': not in the catalog.');
+        if (isNaN(c) || c < 0) return errors.push(r.item_code + ': counted quantity must be 0 or more.');
+        if (s.pending) return errors.push(r.item_code + ': has an entry waiting for approval; approve or reject it first.');
         var diff = invQ_(c - s.qty); if (Math.abs(diff) > 1e-9) adj.push({ s: s, diff: diff, counted: c });
       });
       if (!errors.length && !adj.length) errors.push((d.rows || []).some(function (r) { return r.counted !== '' && r.counted != null; }) ? 'Every counted item matches the book. Nothing to adjust.' : 'Enter at least one counted quantity.');
       if (errors.length) return { ok: false, errors: errors };
       var ids = adj.map(function (a) {
         var id = nextId_('STK');
-        append_('stock_moves', invMerge_({ move_id: id, date: parseDate_(d.date), part_no: a.s.part.part_no, move_type: 'Count adjustment',
+        append_('stock_moves', invMerge_({ move_id: id, date: parseDate_(d.date), item_code: a.s.part.item_code, move_type: 'Count adjustment',
           qty_in: a.diff > 0 ? a.diff : 0, qty_out: a.diff < 0 ? -a.diff : 0, unit_cost: a.s.avg, amount: round2_(Math.abs(a.diff) * a.s.avg),
           ref_doc: String(d.ref_doc).trim().toUpperCase(), pr_id: '', pr_line_id: '', expense_id: '', wo_id: '', unit_no: '', issued_to: '',
           remarks: 'Counted ' + a.counted + ', book ' + a.s.qty + (d.remarks ? ' · ' + String(d.remarks).trim() : ''),
@@ -4081,7 +4104,7 @@ export function createEngine(ENV) {
       if (!m) throw new Error('Not found.');
       if (m.status !== 'For approval') throw new Error(id + ' is not waiting for approval.');
       if (m.created_by === me.username) throw new Error('You cannot approve your own entry.');
-      var s = invStock_()[m.part_no], out = Number(m.qty_out) || 0;
+      var s = invStock_()[m.item_code], out = Number(m.qty_out) || 0;
       if (out > 0 && s && out > s.qty - s.reserved + 1e-9) throw new Error('Approving would take stock below what is reserved for approved PRs (' + s.qty + ' on hand, ' + s.reserved + ' reserved).');
       update_('stock_moves', m._row, { status: 'Posted', approved_by: me.full_name, approved_at: new Date(), updated_by: me.username, updated_at: new Date() }, me.username, id);
       return { ok: true, message: id + ' approved and posted.' };
@@ -4104,7 +4127,7 @@ export function createEngine(ENV) {
       var m = read_('stock_moves').filter(function (x) { return x.move_id === id && x.void !== true; })[0];
       if (!m) throw new Error('Not found.');
       if (periodLocked_(periodKey_(invD_(m.date)))) throw new Error('Cutoff ' + periodKey_(invD_(m.date)) + ' is locked.');
-      var s = invStock_()[m.part_no], inn = Number(m.qty_in) || 0;
+      var s = invStock_()[m.item_code], inn = Number(m.qty_in) || 0;
       if (m.status === 'Posted' && inn > 0 && s && inn > s.qty + 1e-9) throw new Error('Voiding would make stock negative (' + s.qty + ' on hand). Void the issues first.');
       if (m.pr_line_id) {   // undo the PR line count
         var l = read_('pr_lines').filter(function (x) { return x.line_id === m.pr_line_id; })[0];
@@ -4122,11 +4145,11 @@ export function createEngine(ENV) {
   /* ---------------- purchase requests ---------------- */
   function prView_(p, lines, S) {
     var ls = lines.filter(function (l) { return l.pr_id === p.pr_id && l.void !== true; }).sort(function (a, b) { return a.line_no - b.line_no; }).map(function (l) {
-      var s = l.part_no ? S[l.part_no] : null, mine = (Number(l.from_stock_qty) || 0) - (Number(l.issued_qty) || 0);
+      var s = l.item_code ? S[l.item_code] : null, mine = (Number(l.from_stock_qty) || 0) - (Number(l.issued_qty) || 0);
       var live = s ? { on_hand: s.qty, reserved: s.reserved, available: s.available } : null;
       if (live && p.status === 'Approved' && mine > 0) live.reserved_other = invQ_(Math.max(0, s.reserved - mine));
       var qty = Number(l.qty) || 0, fs = live ? Math.min(qty, live.available) : 0;
-      return { line_id: l.line_id, line_no: l.line_no, part_no: l.part_no || '', not_stocked: l.not_stocked === true || l.not_stocked === 'true',
+      return { line_id: l.line_id, line_no: l.line_no, item_code: l.item_code || '', part_no: s ? s.part.part_no || '' : '', not_stocked: l.not_stocked === true || l.not_stocked === 'true',
         description: l.description, uom: l.uom, qty: qty, est_unit_cost: Number(l.est_unit_cost) || 0, remarks: l.remarks || '',
         checked: { on_hand: l.on_hand === '' ? null : Number(l.on_hand), available: l.available === '' ? null : Number(l.available),
                    from_stock: Number(l.from_stock_qty) || 0, to_buy: Number(l.to_buy_qty) || 0 },
@@ -4164,7 +4187,7 @@ export function createEngine(ENV) {
     var me = session_(token); require_(me, 'pr.create'); d = d || {};
     return withLock_(function () {
       var errors = [], cat = {}, edit = null;
-      read_('spare_parts').forEach(function (p) { if (p.active === true) cat[p.part_no] = p; });
+      read_('spare_parts').forEach(function (p) { if (p.active === true) cat[p.item_code] = p; });
       if (d.pr_id) {
         edit = read_('purchase_requests').filter(function (p) { return p.pr_id === d.pr_id && p.void !== true; })[0];
         if (!edit) throw new Error(d.pr_id + ' not found.');
@@ -4179,14 +4202,14 @@ export function createEngine(ENV) {
       if (d.purpose.length < 5) errors.push('State the purpose (at least 5 characters).');
       if (d.requested_by.length < 2) errors.push('Enter who is requesting.');
       invRefs_(d, errors);
-      var ls = (d.lines || []).filter(function (l) { return String(l.description || '').trim() || String(l.part_no || '').trim() || l.qty; });
+      var ls = (d.lines || []).filter(function (l) { return String(l.description || '').trim() || String(l.item_code || '').trim() || l.qty; });
       if (!ls.length) errors.push('Add at least one item.');
       ls.forEach(function (l, i) {
         var n = i + 1, q = invN_(l.qty), c = invN_(l.est_unit_cost);
-        l.part_no = String(l.part_no || '').trim(); l.description = String(l.description || '').trim();
-        if (l.part_no && !cat[l.part_no]) errors.push('Line ' + n + ': ' + l.part_no + ' is not in the catalog (leave part no. blank for other items).');
-        if (l.part_no && !l.description) l.description = cat[l.part_no].description;
-        if (l.part_no && !l.uom) l.uom = cat[l.part_no].uom || '';
+        l.item_code = String(l.item_code || '').trim(); l.description = String(l.description || '').trim();
+        if (l.item_code && !cat[l.item_code]) errors.push('Line ' + n + ': ' + l.item_code + ' is not a warehouse item code (leave the item code blank for anything the warehouse does not keep).');
+        if (l.item_code && !l.description) l.description = cat[l.item_code].description;
+        if (l.item_code && !l.uom) l.uom = cat[l.item_code].uom || '';
         if (l.description.length < 3) errors.push('Line ' + n + ': describe the item.');
         if (isNaN(q) || q <= 0) errors.push('Line ' + n + ': quantity must be above 0.');
         if (!isNaN(c) && c < 0) errors.push('Line ' + n + ': cost cannot be negative.');
@@ -4200,7 +4223,7 @@ export function createEngine(ENV) {
       } else append_('purchase_requests', invMerge_(invMerge_(f, { pr_id: id, status: 'For stock check', checked_by: '', checked_at: '', approved_by: '', approved_at: '', reject_reason: '' }), invStamp_(me)));
       var base = read_('pr_lines').filter(function (l) { return l.pr_id === id; }).length;
       ls.forEach(function (l, i) {
-        append_('pr_lines', { line_id: id + '-' + (base + i + 1), pr_id: id, line_no: i + 1, part_no: l.part_no, not_stocked: '', description: l.description,
+        append_('pr_lines', { line_id: id + '-' + (base + i + 1), pr_id: id, line_no: i + 1, item_code: l.item_code, not_stocked: '', description: l.description,
           uom: String(l.uom || '').trim(), qty: invQ_(invN_(l.qty)), est_unit_cost: isNaN(invN_(l.est_unit_cost)) ? 0 : round2_(invN_(l.est_unit_cost)),
           on_hand: '', available: '', from_stock_qty: 0, to_buy_qty: 0, approved_buy_qty: 0, issued_qty: 0, received_qty: 0,
           line_status: 'Open', expense_id: '', remarks: String(l.remarks || '').trim(), void: false });
@@ -4216,19 +4239,19 @@ export function createEngine(ENV) {
       if (!p) throw new Error(prId + ' not found.');
       if (p.status !== 'For stock check' && p.status !== 'For approval') throw new Error(prId + ' is ' + p.status + '; the stock check is closed.');
       var S = invStock_(), errors = [], L = {}, cat = {};
-      read_('spare_parts').forEach(function (x) { if (x.active === true) cat[x.part_no] = x; });
+      read_('spare_parts').forEach(function (x) { if (x.active === true) cat[x.item_code] = x; });
       (links || []).forEach(function (k) { L[k.line_id] = k; });
       var lines = read_('pr_lines').filter(function (l) { return l.pr_id === prId && l.void !== true; });
       var plan = lines.map(function (l) {
-        var k = L[l.line_id] || {}, part = k.part_no !== undefined ? String(k.part_no || '').trim() : (l.part_no || ''), ns = k.not_stocked === true;
+        var k = L[l.line_id] || {}, part = k.item_code !== undefined ? String(k.item_code || '').trim() : (l.item_code || ''), ns = k.not_stocked === true;
         if (part && !cat[part]) { errors.push('Line ' + l.line_no + ': ' + part + ' is not in the catalog.'); return null; }
-        if (!part && !ns) { errors.push('Line ' + l.line_no + ' (' + l.description + '): pick the warehouse item, or tick “Not a warehouse item”.'); return null; }
+        if (!part && !ns) { errors.push('Line ' + l.line_no + ' (' + l.description + '): enter the warehouse item code, or tick “Not a warehouse item”.'); return null; }
         var qty = Number(l.qty) || 0, s = part ? S[part] : null, fs = s ? invQ_(Math.min(qty, s.available)) : 0;
         return { l: l, part: part, ns: !part, on_hand: s ? s.qty : 0, available: s ? s.available : 0, fs: fs, tb: invQ_(qty - fs) };
       });
       if (errors.length) return { ok: false, errors: errors };
       plan.forEach(function (x) {
-        update_('pr_lines', x.l._row, { part_no: x.part, not_stocked: x.ns ? 'true' : '', on_hand: x.on_hand, available: x.available,
+        update_('pr_lines', x.l._row, { item_code: x.part, not_stocked: x.ns ? 'true' : '', on_hand: x.on_hand, available: x.available,
           from_stock_qty: x.fs, to_buy_qty: x.tb, uom: x.l.uom || (x.part ? cat[x.part].uom || '' : '') }, me.username, x.l.line_id);
       });
       update_('purchase_requests', p._row, { status: 'For approval', checked_by: me.full_name, checked_at: new Date(), updated_by: me.username, updated_at: new Date() }, me.username, prId);
@@ -4249,13 +4272,13 @@ export function createEngine(ENV) {
       var S = invStock_(), errors = [], A = {}, plan = [];
       (d.lines || []).forEach(function (k) { A[k.line_id] = k; });
       read_('pr_lines').filter(function (l) { return l.pr_id === prId && l.void !== true; }).forEach(function (l) {
-        var qty = Number(l.qty) || 0, s = l.part_no ? S[l.part_no] : null, avail = s ? s.available : 0;
+        var qty = Number(l.qty) || 0, s = l.item_code ? S[l.item_code] : null, avail = s ? s.available : 0;
         var fs = s ? invQ_(Math.min(qty, avail)) : 0, tb = invQ_(qty - fs), a = A[l.line_id] || {}, buy = invN_(a.buy_qty);
         if (isNaN(buy)) buy = 0;
         if (s && a.seen_available !== undefined && a.seen_available !== null && Math.abs(Number(a.seen_available) - avail) > 1e-9)
-          errors.push('Line ' + l.line_no + ' (' + l.part_no + '): stock changed since you opened this PR (available now ' + avail + '). Reload and review again.');
+          errors.push('Line ' + l.line_no + ' (' + l.item_code + '): stock changed since you opened this PR (available now ' + avail + '). Reload and review again.');
         else if (buy < 0) errors.push('Line ' + l.line_no + ': quantity cannot be negative.');
-        else if (buy > tb + 1e-9) errors.push('Line ' + l.line_no + ' (' + (l.part_no || l.description) + '): ' + (fs > 0 ? fs + ' ' + (l.uom || '') + ' is in the warehouse and must be issued from stock; only ' + tb + ' can be bought.' : 'only ' + tb + ' can be bought.'));
+        else if (buy > tb + 1e-9) errors.push('Line ' + l.line_no + ' (' + (l.item_code || l.description) + '): ' + (fs > 0 ? fs + ' ' + (l.uom || '') + ' is in the warehouse and must be issued from stock; only ' + tb + ' can be bought.' : 'only ' + tb + ' can be bought.'));
         plan.push({ l: l, fs: fs, tb: tb, buy: invQ_(buy), on_hand: s ? s.qty : 0, avail: avail });
       });
       if (errors.length) return { ok: false, errors: errors };
@@ -4314,23 +4337,23 @@ export function createEngine(ENV) {
   function issuePRLine(token, lineId, d) {
     var me = session_(token); require_(me, 'inv.manage'); d = d || {};
     return withLock_(function () {
-      var x = prLine_(lineId), l = x.l, p = x.p, errors = [], q = invN_(d.qty), s = invStock_()[l.part_no];
+      var x = prLine_(lineId), l = x.l, p = x.p, errors = [], q = invN_(d.qty), s = invStock_()[l.item_code];
       var left = invQ_((Number(l.from_stock_qty) || 0) - (Number(l.issued_qty) || 0));
       invDateErr_(d.date, errors);
-      if (!l.part_no) errors.push('This line is not a warehouse item.');
+      if (!l.item_code) errors.push('This line is not a warehouse item.');
       if (isNaN(q) || q <= 0) errors.push('Quantity must be above 0.');
       else if (q > left + 1e-9) errors.push('Only ' + left + ' is left to issue from stock on this line.');
       else if (s && q > s.qty + 1e-9) errors.push('Only ' + s.qty + ' on hand.');
       if (String(d.issued_to || p.requested_by || '').trim().length < 2) errors.push('Enter who received the items.');
       if (errors.length) return { ok: false, errors: errors };
       var id = nextId_('STK');
-      append_('stock_moves', invMerge_({ move_id: id, date: parseDate_(d.date), part_no: l.part_no, move_type: 'Issue', qty_in: 0, qty_out: invQ_(q),
+      append_('stock_moves', invMerge_({ move_id: id, date: parseDate_(d.date), item_code: l.item_code, move_type: 'Issue', qty_in: 0, qty_out: invQ_(q),
         unit_cost: s.avg, amount: round2_(q * s.avg), ref_doc: String(d.ref_doc || '').trim().toUpperCase(), pr_id: p.pr_id, pr_line_id: l.line_id,
         expense_id: '', wo_id: p.wo_id || '', unit_no: p.unit_no || '', issued_to: String(d.issued_to || p.requested_by).trim(), remarks: String(d.remarks || '').trim(),
         status: 'Posted', approved_by: '', approved_at: '' }, invStamp_(me)));
       update_('pr_lines', l._row, { issued_qty: invQ_((Number(l.issued_qty) || 0) + q) }, me.username, l.line_id);
       prReopen_(me, p.pr_id);
-      return { ok: true, message: id + ': ' + q + ' ' + (l.uom || '') + ' of ' + l.part_no + ' issued for ' + p.pr_id + '.' };
+      return { ok: true, message: id + ': ' + q + ' ' + (l.uom || '') + ' of ' + l.item_code + ' issued for ' + p.pr_id + '.' };
     });
   }
   /** Receive what was bought on a PR line. Warehouse items go into stock (and are issued straight to the requester unless kept). */
@@ -4348,14 +4371,14 @@ export function createEngine(ENV) {
       invRefs_(d, errors);
       if (errors.length) return { ok: false, errors: errors };
       var ids = [];
-      if (l.part_no) {
+      if (l.item_code) {
         var id = nextId_('STK'); ids.push(id);
-        append_('stock_moves', invMerge_({ move_id: id, date: parseDate_(d.date), part_no: l.part_no, move_type: 'Receipt', qty_in: invQ_(q), qty_out: 0,
+        append_('stock_moves', invMerge_({ move_id: id, date: parseDate_(d.date), item_code: l.item_code, move_type: 'Receipt', qty_in: invQ_(q), qty_out: 0,
           unit_cost: round2_(cost), amount: round2_(q * cost), ref_doc: d.ref_doc, pr_id: p.pr_id, pr_line_id: l.line_id, expense_id: d.expense_id,
           wo_id: p.wo_id || '', unit_no: p.unit_no || '', issued_to: '', remarks: String(d.remarks || '').trim(), status: 'Posted', approved_by: '', approved_at: '' }, invStamp_(me)));
         if (d.issue_now !== false) {
-          var s = invStock_()[l.part_no], id2 = nextId_('STK'); ids.push(id2);
-          append_('stock_moves', invMerge_({ move_id: id2, date: parseDate_(d.date), part_no: l.part_no, move_type: 'Issue', qty_in: 0, qty_out: invQ_(q),
+          var s = invStock_()[l.item_code], id2 = nextId_('STK'); ids.push(id2);
+          append_('stock_moves', invMerge_({ move_id: id2, date: parseDate_(d.date), item_code: l.item_code, move_type: 'Issue', qty_in: 0, qty_out: invQ_(q),
             unit_cost: s.avg, amount: round2_(q * s.avg), ref_doc: d.ref_doc, pr_id: p.pr_id, pr_line_id: '', expense_id: '', wo_id: p.wo_id || '',
             unit_no: p.unit_no || '', issued_to: String(d.issued_to || p.requested_by).trim(), remarks: 'Issued on receipt (' + l.line_id + ')', status: 'Posted', approved_by: '', approved_at: '' }, invStamp_(me)));
         }
@@ -4537,7 +4560,7 @@ export function createEngine(ENV) {
     var toRecv = pl.filter(function (l) { return appr.indexOf(l.pr_id) > -1 && (Number(l.approved_buy_qty) || 0) > (Number(l.received_qty) || 0) + 1e-9; }).length;
     var savedFs = function (a, b) {   // value supplied from stock instead of bought, on PRs approved in the period
       var ok = {}; prs.forEach(function (p) { if (['Approved', 'Closed'].indexOf(p.status) > -1 && inR(p.approved_at, a, b)) ok[p.pr_id] = 1; });
-      return round2_(pl.filter(function (l) { return ok[l.pr_id] && l.part_no; }).reduce(function (s, l) { return s + (Number(l.from_stock_qty) || 0) * ((S[l.part_no] || {}).avg || 0); }, 0)); };
+      return round2_(pl.filter(function (l) { return ok[l.pr_id] && l.item_code; }).reduce(function (s, l) { return s + (Number(l.from_stock_qty) || 0) * ((S[l.item_code] || {}).avg || 0); }, 0)); };
     var fm = fuelPosted_(), fl = function (type, a, b) { return invQ_(fm.filter(function (m) { return m.move_type === type && inR(m.date, a, b); }).reduce(function (s, m) { return s + (Number(m.liters) || 0); }, 0)); };
     var rc = fuelRates_(R.from, R.to), heavy = rc.filter(function (r) { return r.kind === 'h' && r.rate !== null; });
     var fleetRate = function (rs) { var l = 0, h = 0; rs.forEach(function (r) { if (r.span > 0) { l += r.rate * r.span; h += r.span; } }); return h ? round2_(l / h) : null; };

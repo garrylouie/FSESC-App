@@ -6,6 +6,7 @@ Every update gets a version number. It shows in the app (sidebar › "v… · Wh
 
 | Version | Date | What changed | Server engine |
 |---|---|---|---|
+| 1.11.1 | 17 Dec 2026 | Warehouse item coding: item code = type prefix + 4 digits (SP, FL, LB, TB, WS, TL, CN, OF, OT), the key for stock and PRs; part no. = maker's number for spare parts / filters / tires & batteries only (required for spare parts, no duplicates); migration 20261217000008 | (this release) |
 | 1.11.0 | 17 Dec 2026 | Warehouse module (stock, receipts, issues, returns, opening and physical counts with Owner / Board approval); purchase requests with warehouse stock check before approval (in-stock quantities reserved and issued, only the shortfall can be approved for purchase); fuel truck (customer-supplied diesel in, dispensing out, dip readings, L/h per unit); Warehouse dashboard; Warehouse role; forms F-06 to F-09; migration 20261217000007 | 66a5a9c (v9) |
 | 1.10.0 | 17 Dec 2026 | Dashboard and Performance merged into one module (KPIs first, compared with the period before; Periods view for Daily · MTD · YTD · Annual); a dashboard for each module: Operations, Maintenance, Finance, People; printable forms downloadable as PDF (`forms/`) | f92a890 (v8) |
 | 1.9.0 | 17 Dec 2026 | Printable forms F-01 to F-06 (blank or filled from a record, with signature blocks); version number, What's new list, update notice | 01e584e (v7) |
