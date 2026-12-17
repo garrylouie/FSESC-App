@@ -6,6 +6,7 @@ Every update gets a version number. It shows in the app (sidebar › "v… · Wh
 
 | Version | Date | What changed | Server engine |
 |---|---|---|---|
+| 1.10.0 | 17 Dec 2026 | Dashboard and Performance merged into one module (KPIs first, compared with the period before; Periods view for Daily · MTD · YTD · Annual); a dashboard for each module: Operations, Maintenance, Finance, People; printable forms downloadable as PDF (`forms/`) | (this release) |
 | 1.9.0 | 17 Dec 2026 | Printable forms F-01 to F-06 (blank or filled from a record, with signature blocks); version number, What's new list, update notice | 01e584e (v7) |
 | 1.8.0 | 17 Dec 2026 | Refresh keeps the page you were on | 01e584e (v7) |
 | 1.7.0 | 16 Dec 2026 | Master lists: government contribution tables, spare parts, fuel stations & cards, lenders. Data: customer C001 = Frasec Ventures Corporation; project PRJ001 Pujada Nickel Project | 01e584e (v7) |

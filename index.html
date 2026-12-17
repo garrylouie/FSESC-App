@@ -132,6 +132,19 @@
   .pf table { table-layout:fixed; }
   .pf th { text-transform:none !important; letter-spacing:0 !important; color:#000 !important; }
   .pf td { color:#000; }
+  /* KPI cards and bars */
+  .kgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:10px; }
+  .kcard { background:var(--card, #fff); border:1px solid var(--line, #e3e7ee); border-radius:12px; padding:12px 14px; }
+  .kl { font-size:12px; color:var(--muted, #66768a); font-weight:600; }
+  .kv { font-size:22px; font-weight:800; margin:4px 0 2px; letter-spacing:-.3px; white-space:nowrap; }
+  .ks { font-size:12px; line-height:1.5; }
+  .kd { font-weight:700; } .kgood { color:#2e7d5b; } .kbad { color:#b34747; }
+  .kcols { display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:12px; margin-top:4px; }
+  .kbar { display:grid; grid-template-columns:140px 1fr 110px; gap:8px; align-items:center; font-size:13px; margin:5px 0; }
+  .kbn { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .kbt { background:#eef2f6; border-radius:4px; height:10px; } .kbt i { display:block; height:10px; border-radius:4px; background:#244766; }
+  .kbv { text-align:right; font-variant-numeric:tabular-nums; }
+  .modBar { justify-content:flex-end; margin:0 0 12px; gap:8px; }
   @media print { #side, .topbar, .noprint, #testBanner { display:none !important; } main { max-width:none; padding:0; } .card, .panel { border:none; box-shadow:none; } }
   /* ===== DESIGN LAYER ===== */
   body { font-family:"Inter",-apple-system,"Segoe UI",Roboto,Arial,sans-serif; font-size:14.5px; }
@@ -250,7 +263,7 @@
     <nav id="nav"></nav>
     <div class="sideUser" id="whoami"></div>
     <div class="navi out" id="btnLogout" onclick="doLogout()"><svg viewBox="0 0 24 24"><path d="M15 4h4v16h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg><span>Log out</span></div>
-    <div class="verLink" onclick="showReleases()">v1.9.0 · What’s new</div>
+    <div class="verLink" onclick="showReleases()">v1.10.0 · What’s new</div>
   </aside>
   <div id="scrim" onclick="toggleSide(false)"></div>
   <div class="content">
@@ -789,19 +802,30 @@
       <select id="dbYear" onchange="openDash()" style="width:auto" title="Year"></select>
       <select id="dbMonth" onchange="openDash()" style="width:auto" title="Month"><option value="">All months</option><option value="01">January</option><option value="02">February</option><option value="03">March</option><option value="04">April</option><option value="05">May</option><option value="06">June</option><option value="07">July</option><option value="08">August</option><option value="09">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option></select>
       <span style="flex:1"></span>
-      <button class="btn ghost small" onclick="openPerf()">Daily · MTD · YTD →</button>
+      <div class="seg"><button class="on" onclick="openDash()">KPIs</button><button onclick="openPerf()">Periods: Daily · MTD · YTD · Annual</button></div>
       <button class="btn ghost small" onclick="openDash()">↻ Refresh</button>
     </div>
     <div id="dbBody"></div>
   </section>
 
   <!-- ===== PERIOD PERFORMANCE ===== -->
+  <section id="scrMod" class="hidden">
+    <div class="row noprint modBar">
+      <select id="modYear" onchange="openMod()" style="width:auto" title="Year"></select>
+      <select id="modMonth" onchange="openMod()" style="width:auto" title="Month"><option value="">All months</option><option value="01">January</option><option value="02">February</option><option value="03">March</option><option value="04">April</option><option value="05">May</option><option value="06">June</option><option value="07">July</option><option value="08">August</option><option value="09">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option></select>
+    </div>
+    <div id="modBody"></div>
+  </section>
   <section id="scrForms" class="card hidden">
-    <p class="muted" style="margin-top:0">Print a form blank to fill by hand, or type a record's ID to print it filled from the app. Every form has signature blocks for the requestor and the approvers. Write the App ID on the paper after encoding, and file the signed papers by App ID.</p>
+    <div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+      <p class="muted" style="margin:0;flex:1;min-width:260px">Download or print a form blank to fill by hand, or type a record's ID to print it filled from the app. To keep a filled form as a file, choose <b>Save as PDF</b> in the print window. Write the App ID on the paper after encoding, and file the signed papers by App ID.</p>
+      <a id="frmAll" class="btn small hidden" href="forms/FSESC-forms-F-01-to-F-06.pdf" download="FSESC forms F-01 to F-06.pdf">Download all forms (PDF)</a>
+    </div>
     <div id="frmMsg"></div>
     <div class="scroll"><table><thead><tr><th style="width:56px">Form</th><th>What it is for</th><th>Print</th></tr></thead><tbody id="frmBody"></tbody></table></div>
   </section>
   <section id="scrPerf" class="hidden">
+    <div class="row noprint" style="margin:0 0 10px"><div class="seg"><button onclick="openDash()">KPIs</button><button class="on" onclick="openPerf()">Periods: Daily · MTD · YTD · Annual</button></div></div>
     <div class="row noprint" style="justify-content:space-between;margin:0 0 6px;gap:10px;flex-wrap:wrap">
       <div class="seg" id="pfTabs"></div>
       <div class="row" style="gap:8px">
@@ -1042,7 +1066,7 @@ var TITLES = { scrHome:['Home','Home'], scrDash:['Home','Dashboard'], scrExpForm
   scrProdForm:['Operations / Shift logs','Shift log entry'], scrProdList:['Operations','Shift logs'], scrUsers:['Administration','Users'], scrMasters:['Administration','Master lists'],
   scrAvail:['Operations','Equipment availability'], scrGaps:['Operations','Unlogged time'], scrDown:['Operations','Downtime log'], scrMaint:['Maintenance','Work orders'],
   scrWO:['Maintenance / Work orders','Work order'], scrPM:['Maintenance','PM schedule'], scrBill:['Finance','Billing & collections'], scrInv:['Finance / Billing','Invoice'],
-  scrLoans:['Finance','Loans'], scrAdv:['Finance','Cash advances'], scrAtt:['People','Attendance'], scrInc:['People','Incentives'], scrFS:['Finance','Financial statements'], scrForms:['Forms','Printable forms'], scrPerf:['Home','Performance · Daily, MTD, Monthly, YTD, Annual'],
+  scrLoans:['Finance','Loans'], scrAdv:['Finance','Cash advances'], scrAtt:['People','Attendance'], scrInc:['People','Incentives'], scrFS:['Finance','Financial statements'], scrForms:['Forms','Printable forms'], scrMod:['Module','Dashboard'], scrPerf:['Dashboard','Periods · Daily, MTD, Monthly, YTD, Annual'],
   scrLogin:['',''], scrPin:['',''], scrSetup:['',''] };
 var NAV_OF = {};
 function show(id){
@@ -1052,13 +1076,13 @@ function show(id){
   document.body.classList.toggle('auth', id === 'scrLogin' || id === 'scrPin' || id === 'scrSetup');
   var t = TITLES[id] || ['', ''];
   $('crumb').textContent = t[0] || 'Home'; $('pageTitle').textContent = t[1];
-  Array.prototype.forEach.call(document.querySelectorAll('.navi[data-scr]'), function(n){ n.classList.toggle('active', n.dataset.scr === (NAV_OF[id] || id)); });
+  Array.prototype.forEach.call(document.querySelectorAll('.navi[data-scr]'), function(n){ n.classList.toggle('active', n.dataset.scr === (id === 'scrMod' ? 'scrMod:' + S.mod : (NAV_OF[id] || id))); });
   toggleSide(false); $('ctaMenu').classList.add('hidden');
   showRaw(id);
 }
 function lastPageSave(id){
   if (!S.boot || /^scr(Login|Setup|Pin)$/.test(id)) return;
-  var v = (typeof NAV_OF !== 'undefined' && NAV_OF[id]) || id;
+  var v = id === 'scrMod' ? 'scrMod:' + S.mod : ((typeof NAV_OF !== 'undefined' && NAV_OF[id]) || id);
   try { sessionStorage.setItem('fsesc-last', v); } catch(e){}
 }
 function lastPageOpen(){
@@ -1069,7 +1093,7 @@ function lastPageOpen(){
   it.go();
 }
 function toggleSide(on){ document.body.classList.toggle('sideOpen', !!on); }
-function showRaw(id){ ['scrLogin','scrSetup','scrPin','scrHome','scrExpForm','scrExpList','scrProdForm','scrProdList','scrUsers','scrMasters','scrAvail','scrGaps','scrDown','scrMaint','scrWO','scrPM','scrBill','scrInv','scrLoans','scrAdv','scrAtt','scrInc','scrDash','scrFS','scrPerf','scrForms'].forEach(function(s){ $(s).classList.toggle('hidden', s!==id); }); window.scrollTo(0,0); }
+function showRaw(id){ ['scrLogin','scrSetup','scrPin','scrHome','scrExpForm','scrExpList','scrProdForm','scrProdList','scrUsers','scrMasters','scrAvail','scrGaps','scrDown','scrMaint','scrWO','scrPM','scrBill','scrInv','scrLoans','scrAdv','scrAtt','scrInc','scrDash','scrFS','scrPerf','scrForms','scrMod'].forEach(function(s){ $(s).classList.toggle('hidden', s!==id); }); window.scrollTo(0,0); }
 function msg(el, type, html){ $(el).innerHTML = html ? '<div class="msg '+type+'">'+html+'</div>' : ''; }
 function list(items){ return '<ul>'+items.map(function(i){return '<li>'+esc(i)+'</li>';}).join('')+'</ul>'; }
 function has(p){ return S.boot && S.boot.perms.indexOf(p) > -1; }
@@ -1180,8 +1204,8 @@ function boot(stay){
     renderTiles(); if (!stay && first) lastPageOpen();
   });
 }
-var APP_VERSION = "1.9.0";
-var RELEASES = [{"v": "1.9.0", "d": "17 Dec 2026", "n": ["Printable forms (F-01 to F-06): print blank for hand-filling, or filled from a record, with signature blocks", "Version number and this What’s new list; a notice when a new version has loaded"]}, {"v": "1.8.0", "d": "17 Dec 2026", "n": ["Refresh keeps the page you were on (forms reopen as their list; Master lists keeps the list)"]}, {"v": "1.7.0", "d": "16 Dec 2026", "n": ["Master lists: government contribution tables, spare parts, fuel stations & cards, lenders", "Customer C001 named Frasec Ventures Corporation; project PRJ001 Pujada Nickel Project"]}, {"v": "1.6.0", "d": "16 Dec 2026", "n": ["Master lists rebuilt: board & shares, equipment / assets, employees (201 file), projects, expense and revenue categories, working shifts, holidays", "Added suppliers, permits & insurance (expiry reminders on the dashboard), positions & pay rates, bank & cash accounts", "Only heavy equipment appears in shift logs and availability"]}, {"v": "1.5.0", "d": "16 Dec 2026", "n": ["+ New entry › Billing opens Prepare billing"]}, {"v": "1.4.0", "d": "16 Dec 2026", "n": ["Dashboard filter by year and month"]}, {"v": "1.3.0", "d": "16 Dec 2026", "n": ["Screens open from this device with no wait while nothing has changed; background refresh", "Font kept with the app", "Data: 2023–2025 expenses imported (616 records)"]}, {"v": "1.2.0", "d": "16 Dec 2026", "n": ["Lists and reports shown at once from the device copy", "Data: 2024–2025 billing imported (48 cutoffs)"]}, {"v": "1.1.0", "d": "16 Dec 2026", "n": ["Faster server and app start; installs with the company logo on phone and desktop"]}, {"v": "1.0.0", "d": "16 Dec 2026", "n": ["FSESC app on Supabase and GitHub Pages: email login, 2026 data imported, edit and delete of voided records"]}];
+var APP_VERSION = "1.10.0";
+var RELEASES = [{"v": "1.10.0", "d": "17 Dec 2026", "n": ["Dashboard and Performance are one module: key figures (KPIs) first, compared with the period before; “Periods” view for Daily · MTD · YTD · Annual", "Each module has its own dashboard: Operations, Maintenance, Finance, People (year and month filter)", "Printable forms can be downloaded as PDF"]}, {"v": "1.9.0", "d": "17 Dec 2026", "n": ["Printable forms (F-01 to F-06): print blank for hand-filling, or filled from a record, with signature blocks", "Version number and this What’s new list; a notice when a new version has loaded"]}, {"v": "1.8.0", "d": "17 Dec 2026", "n": ["Refresh keeps the page you were on (forms reopen as their list; Master lists keeps the list)"]}, {"v": "1.7.0", "d": "16 Dec 2026", "n": ["Master lists: government contribution tables, spare parts, fuel stations & cards, lenders", "Customer C001 named Frasec Ventures Corporation; project PRJ001 Pujada Nickel Project"]}, {"v": "1.6.0", "d": "16 Dec 2026", "n": ["Master lists rebuilt: board & shares, equipment / assets, employees (201 file), projects, expense and revenue categories, working shifts, holidays", "Added suppliers, permits & insurance (expiry reminders on the dashboard), positions & pay rates, bank & cash accounts", "Only heavy equipment appears in shift logs and availability"]}, {"v": "1.5.0", "d": "16 Dec 2026", "n": ["+ New entry › Billing opens Prepare billing"]}, {"v": "1.4.0", "d": "16 Dec 2026", "n": ["Dashboard filter by year and month"]}, {"v": "1.3.0", "d": "16 Dec 2026", "n": ["Screens open from this device with no wait while nothing has changed; background refresh", "Font kept with the app", "Data: 2023–2025 expenses imported (616 records)"]}, {"v": "1.2.0", "d": "16 Dec 2026", "n": ["Lists and reports shown at once from the device copy", "Data: 2024–2025 billing imported (48 cutoffs)"]}, {"v": "1.1.0", "d": "16 Dec 2026", "n": ["Faster server and app start; installs with the company logo on phone and desktop"]}, {"v": "1.0.0", "d": "16 Dec 2026", "n": ["FSESC app on Supabase and GitHub Pages: email login, 2026 data imported, edit and delete of voided records"]}];
 /* ================= PRINTABLE FORMS (hard copies for signatures) =================
    Each form prints blank (to fill by hand) or filled from a record already in the app (by its ID).
    The App ID ties the signed paper to the record: write it on the paper after encoding, file papers by it. */
@@ -1205,9 +1229,11 @@ function openForms(){
     var fill = f.filled() ? '<input id="fid_' + f.code + '" placeholder="' + esc(f.id) + '" style="max-width:200px" onkeydown="if(event.key===\'Enter\')printForm(\'' + f.code + '\', true)">' +
       '<button class="btn small" onclick="printForm(\'' + f.code + '\', true)">Print filled</button>' : '';
     return '<tr><td><b>' + f.code + '</b></td><td><b>' + esc(f.title) + '</b><br><span class="muted">' + esc(f.sub) + '</span></td>' +
-      '<td><div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn ghost small" onclick="printForm(\'' + f.code + '\', false)">Print blank</button>' + fill + '</div></td></tr>';
+      '<td><div class="row" style="gap:6px;flex-wrap:wrap"><a class="btn ghost small" href="forms/FSESC-' + f.code + '.pdf" download="FSESC ' + f.code + ' ' + f.title.replace(/\//g, '-') + '.pdf">Download PDF</a>' +
+      '<button class="btn ghost small" onclick="printForm(\'' + f.code + '\', false)">Print blank</button>' + fill + '</div></td></tr>';
   }).join('');
   $('frmBody').innerHTML = h; msg('frmMsg', '', '');
+  $('frmAll').classList.remove('hidden');
 }
 function printForm(code, filled){
   var f = FORMS.filter(function(x){ return x.code === code; })[0];
@@ -1280,7 +1306,7 @@ function pfPage(code, r, body){
     '<div class="pfNo"><div>Form ' + code + '</div><div class="pfBox"><span>App ID</span><b>' + esc(idv) + '</b></div>' +
     '<div class="pfBox"><span>Control no.</span><b></b></div></div></div>' + body +
     '<div class="pfFoot">' + (r && r.created_by ? 'Encoded in the FSESC app by ' + esc(r.created_by) + (r.created_at ? ' on ' + esc(String(r.created_at).slice(0, 16)) : '') + ' · ' : '') +
-    'Printed ' + esc(now) + ' · FSESC app v' + APP_VERSION + '</div></div>';
+    (r ? 'Printed ' + esc(now) + ' · ' : 'Blank form · ') + 'FSESC app v' + APP_VERSION + '</div></div>';
 }
 function pfShow(code, r, limit){
   var b = '';
@@ -1375,6 +1401,61 @@ if ('serviceWorker' in navigator) {
     var b = $('updBar'); if (b) b.classList.remove('hidden');
   });
 }
+/* ================= KPIs: cards, bars, module dashboards (v1.10.0) ================= */
+function kpiFmt(v, unit){
+  if (v === null || v === undefined || v === '') return '—';
+  var n = Number(v);
+  if (unit === 'php') { var a = Math.abs(n), s = n < 0 ? '−' : '';
+    if (a >= 1e6) return s + '₱' + (a / 1e6).toLocaleString('en-PH', { maximumFractionDigits: 2 }) + 'M';
+    return s + '₱' + a.toLocaleString('en-PH', { maximumFractionDigits: 0 }); }
+  if (unit === 'pct') return n.toLocaleString('en-PH', { maximumFractionDigits: 1 }) + '%';
+  if (unit === 'h') return n.toLocaleString('en-PH', { maximumFractionDigits: 1 }) + ' h';
+  return n.toLocaleString('en-PH', { maximumFractionDigits: 1 });
+}
+function kpiDelta(k){
+  if (k.prev === null || k.prev === undefined || k.value === null || k.value === undefined) return '';
+  var d = Number(k.value) - Number(k.prev);
+  if (Math.abs(d) < 1e-9) return '<span class="kd">same as before</span>';
+  var txt = k.unit === 'pct' ? (d > 0 ? '+' : '−') + Math.abs(d).toLocaleString('en-PH', { maximumFractionDigits: 1 }) + ' pts'
+          : Number(k.prev) > 0 && Math.abs(d / Number(k.prev)) <= 9.99 ? (d > 0 ? '+' : '−') + Math.abs(d / Number(k.prev) * 100).toLocaleString('en-PH', { maximumFractionDigits: 0 }) + '%'
+          : (d > 0 ? '+' : '−') + kpiFmt(Math.abs(d), k.unit);
+  var good = k.good === 'up' ? d > 0 : k.good === 'down' ? d < 0 : null;
+  return '<span class="kd ' + (good === null ? '' : good ? 'kgood' : 'kbad') + '">' + (d > 0 ? '▲ ' : '▼ ') + txt + '</span>';
+}
+function kpiCards(items, prevLabel){
+  if (!items || !items.length) return '';
+  return '<div class="kgrid">' + items.map(function(k){
+    return '<div class="kcard"><div class="kl">' + esc(k.label) + '</div><div class="kv">' + kpiFmt(k.value, k.unit) + '</div>' +
+      '<div class="ks">' + kpiDelta(k) + (k.prev !== null && k.prev !== undefined && k.value !== null ? ' <span class="muted">vs ' + kpiFmt(k.prev, k.unit) + '</span>' : '') +
+      (k.note ? '<div class="muted">' + esc(k.note) + '</div>' : '') + '</div></div>'; }).join('') + '</div>' +
+    (prevLabel ? '<p class="muted" style="margin:6px 0 16px;font-size:12px">▲▼ compared with ' + esc(prevLabel) + '. Green is better, red is worse. Items marked “today” are as of today.</p>' : '');
+}
+function kpiBarsHtml(b){
+  if (!b.rows || !b.rows.length) return '<div class="panel"><h3>' + esc(b.title) + '</h3><p class="muted">Nothing recorded for this period.</p></div>';
+  var max = Math.max.apply(null, b.rows.map(function(r){ return Math.abs(r.v); })) || 1, tot = b.rows.reduce(function(s, r){ return s + r.v; }, 0);
+  return '<div class="panel"><h3>' + esc(b.title) + ' <span class="muted" style="font-weight:400">· ' + kpiFmt(tot, b.unit) + '</span></h3>' +
+    b.rows.slice(0, 12).map(function(r){ return '<div class="kbar"><span class="kbn">' + esc(r.n) + '</span><span class="kbt"><i style="width:' + Math.max(2, Math.round(Math.abs(r.v) / max * 100)) + '%"></i></span><span class="kbv">' + kpiFmt(r.v, b.unit) + '</span></div>'; }).join('') +
+    (b.rows.length > 12 ? '<p class="muted" style="font-size:12px">+ ' + (b.rows.length - 12) + ' more</p>' : '') + '</div>';
+}
+var MODS = { ops: ['Operations', 'Operations dashboard'], maint: ['Maintenance', 'Maintenance dashboard'], fin: ['Finance', 'Finance dashboard'], people: ['People', 'People dashboard'] };
+function openMod(mod){
+  if (mod) S.mod = mod;
+  mod = S.mod;
+  show('scrMod');
+  $('crumb').textContent = MODS[mod][0]; $('pageTitle').textContent = MODS[mod][1];
+  var y = $('modYear').value, m = $('modMonth').value, cy = ((S.boot && S.boot.today) || '').slice(0, 4);
+  var opts = (!m && (!y || y === cy)) ? {} : { year: y || cy, month: m };
+  $('modBody').innerHTML = '<p class="muted">Loading…</p>';
+  google.script.run.withFailureHandler(function(e){ $('modBody').innerHTML = '<div class="msg err">' + esc(e.message || e) + '</div>'; })
+    .withSuccessHandler(function(d){
+      if (S.mod !== d.module) return;
+      var P = d.period;
+      $('modYear').innerHTML = (P.years || [P.year]).map(function(v){ return '<option' + (v === P.year ? ' selected' : '') + '>' + esc(v) + '</option>'; }).join('');
+      $('modMonth').value = P.month || '';
+      $('modBody').innerHTML = '<p class="muted" style="margin:0 0 10px">Showing <b>' + esc(P.label) + '</b></p>' + kpiCards(d.kpis, P.prev_label) +
+        '<div class="kcols">' + d.bars.map(kpiBarsHtml).join('') + '</div>';
+    }).moduleDashboard(S.token, mod, opts);
+}
 function fillSelect(id, items){ $(id).innerHTML = '<option value="">— choose —</option>' + items.map(function(i){ return '<option>'+esc(i)+'</option>'; }).join(''); }
 
 /* ---------- home ---------- */
@@ -1383,19 +1464,22 @@ function ico(n){ return '<svg viewBox="0 0 24 24">' + (ICO[n]||'') + '</svg>'; }
 function navItems(){
   return [
     { g:'', label:has('dash.view')?'Dashboard':'Home', icon:'home', scr:has('dash.view')?'scrDash':'scrHome', on:true, go:function(){ show('scrHome'); } },
-    { g:'', label:'Performance', icon:'dash', scr:'scrPerf', on:has('dash.view'), go:function(){ openPerf(); }, sub:'Daily · MTD · YTD · Annual' },
+    { g:'Operations', label:'Dashboard', icon:'dash', scr:'scrMod:ops', on:has('prod.view'), go:function(){ openMod('ops'); }, sub:'KPIs' },
     { g:'Operations', label:'Shift logs', icon:'truck', scr:'scrProdList', on:has('prod.view')||has('prod.view_own'), go:function(){ show('scrProdList'); loadProd(); }, sub:has('prod.view')?'List, verify, void':'My logs' },
     { g:'Operations', label:'Availability', icon:'gauge', scr:'scrAvail', on:has('prod.view'), go:openAvail, sub:'PA · MA · UA · EU' },
     { g:'Operations', label:'Unlogged time', icon:'clock', scr:'scrGaps', on:has('prod.view'), go:openGaps, sub:'Standby or downtime?' },
     { g:'Operations', label:'Downtime log', icon:'alert', scr:'scrDown', on:has('prod.view'), go:openDown, sub:'All downtime with causes' },
+    { g:'Maintenance', label:'Dashboard', icon:'dash', scr:'scrMod:maint', on:has('maint.view'), go:function(){ openMod('maint'); }, sub:'KPIs' },
     { g:'Maintenance', label:'Work orders', icon:'wrench', scr:'scrMaint', on:has('maint.view'), go:openMaint, sub:'MTTR, MTBF, cost' },
     { g:'Maintenance', label:'PM schedule', icon:'cal', scr:'scrPM', on:has('maint.view'), go:openPM, sub:'Due soon / overdue' },
     { g:'Maintenance', label:'Report breakdown', icon:'alert', scr:'scrWO', on:has('maint.report') && !has('maint.create'), go:function(){ openWO(); }, sub:'Unit stopped? Report it' },
+    { g:'Finance', label:'Dashboard', icon:'dash', scr:'scrMod:fin', on:has('fs.view')||has('expense.view')||has('bill.view'), go:function(){ openMod('fin'); }, sub:'KPIs' },
     { g:'Finance', label:'Expenses', icon:'receipt', scr:'scrExpList', on:has('expense.view'), go:function(){ show('scrExpList'); loadExpenses(); }, sub:'List, approve, void' },
     { g:'Finance', label:'Billing', icon:'file', scr:'scrBill', on:has('bill.view'), go:openBilling, sub:'Invoices, payments, AR' },
     { g:'Finance', label:'Cash advances', icon:'cash', scr:'scrAdv', on:has('adv.view'), go:openAdv, sub:'Liquidation' },
     { g:'Finance', label:'Loans', icon:'bank', scr:'scrLoans', on:has('loans.view'), go:openLoans, sub:'Balances & payments' },
     { g:'Finance', label:'Statements', icon:'chart', scr:'scrFS', on:has('fs.view'), go:openFS, sub:'Income, cash flow, balances' },
+    { g:'People', label:'Dashboard', icon:'dash', scr:'scrMod:people', on:has('att.view')||has('inc.view'), go:function(){ openMod('people'); }, sub:'KPIs' },
     { g:'People', label:'Attendance', icon:'cal', scr:'scrAtt', on:has('att.view'), go:openAtt, sub:'Daily, per person' },
     { g:'People', label:'Incentives', icon:'gift', scr:'scrInc', on:has('inc.view'), go:openInc, sub:'Per cutoff' },
     { g:'Forms', label:'Printable forms', icon:'file', scr:'scrForms', on:true, go:openForms, sub:'Blank or filled, for signatures' },
@@ -1423,7 +1507,7 @@ function ctaClick(e){
 function renderTiles(){
   var items = navItems(), nav = $('nav'), g = null;
   nav.innerHTML = '';
-  NAV_OF = { scrExpForm:'scrExpList', scrProdForm:'scrProdList', scrInv:'scrBill', scrWO: has('maint.create') ? 'scrMaint' : 'scrWO', scrHome: has('dash.view') ? 'scrDash' : 'scrHome' };
+  NAV_OF = { scrPerf:'scrDash', scrExpForm:'scrExpList', scrProdForm:'scrProdList', scrInv:'scrBill', scrWO: has('maint.create') ? 'scrMaint' : 'scrWO', scrHome: has('dash.view') ? 'scrDash' : 'scrHome' };
   items.forEach(function(x){
     if (x.g !== g) { g = x.g; if (g) { var h = document.createElement('div'); h.className = 'navg'; h.textContent = g; nav.appendChild(h); } }
     var d = document.createElement('div'); d.className = 'navi'; d.dataset.scr = x.scr;
@@ -2284,6 +2368,7 @@ function openDash(){
       L.scope = P.month ? L.m : L.y; L.side = P.month ? L.y : L.m; L.now = ' · today';
     }
     var w = d.week, h = L.f ? '<p class="muted" style="margin:0 0 12px">Showing <b>' + esc(L.scope) + '</b>. Receivables, loans, advances, fleet, last-7-days cards and “Needs attention” are as of today.</p>' : '';
+    if (d.kpi && d.kpi.items && d.kpi.items.length) h += '<h3 style="margin:0 0 8px">Key figures · ' + esc(d.kpi.label) + '</h3>' + kpiCards(d.kpi.items, d.kpi.prev_label);
     h += '<div class="stats">';
     h += statCard('truck', php0(w.prod), delta(w.prod, w.prod_prev, php0), 'Production value · last 7 days', "show('scrProdList');loadProd()");
     h += statCard('list', w.logs, delta(w.logs, w.logs_prev, function(x){ return x; }), 'Shift logs · last 7 days', "show('scrProdList');loadProd()");
