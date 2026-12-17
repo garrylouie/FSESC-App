@@ -5,7 +5,7 @@ import { createEngine } from './gas_engine.js';
 import TYPES from './types.js';
 
 const LOCK_KEY = 7734001;
-const ROLES = ['Owner', 'Board', 'Clerk', 'Mechanic', 'Operator'];
+const ROLES = ['Owner', 'Board', 'Clerk', 'Warehouse', 'Mechanic', 'Operator'];
 const LOAD_TABLES = Object.keys(TYPES).filter(t => t !== 'audit_log');
 
 function plainTs(s) {
@@ -304,7 +304,7 @@ export async function handle(ctx, fn, args) {
     try { r = await run(ctx, fn, args, exclusive); }
     catch (e) { if (e instanceof NeedsExclusive) r = await run(ctx, fn, args, true); else throw e; }
     return { status: 200, body: { ok: true, result: r.result, dv: r.dv } };
-  } catch (e) {
+  } catch (e) { if (process.env.FSESC_DEBUG) console.error(e);
     return { status: 200, body: { ok: false, error: (e && e.message) || String(e) } };
   }
 }

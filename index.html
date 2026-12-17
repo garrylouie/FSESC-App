@@ -263,7 +263,7 @@
     <nav id="nav"></nav>
     <div class="sideUser" id="whoami"></div>
     <div class="navi out" id="btnLogout" onclick="doLogout()"><svg viewBox="0 0 24 24"><path d="M15 4h4v16h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg><span>Log out</span></div>
-    <div class="verLink" onclick="showReleases()">v1.10.0 · What’s new</div>
+    <div class="verLink" onclick="showReleases()">v1.11.0 · What’s new</div>
   </aside>
   <div id="scrim" onclick="toggleSide(false)"></div>
   <div class="content">
@@ -816,10 +816,26 @@
     </div>
     <div id="modBody"></div>
   </section>
+  <section id="scrWh" class="card hidden">
+    <div id="whTop"></div><p class="muted" id="whSum" style="margin:10px 0"></p><div id="whMsg"></div><div id="whPend"></div>
+    <div class="card hidden" id="whBox" style="margin:12px 0;background:#fbfcfe"></div>
+    <div class="scroll"><table><thead><tr><th>Part no.</th><th>Description</th><th class="num">On hand</th><th class="num">Reserved</th><th class="num">Available</th><th class="num">Reorder at</th><th class="num">Avg cost</th><th class="num">Value</th><th></th></tr></thead><tbody id="whBody"></tbody></table></div>
+  </section>
+  <section id="scrPR" class="card hidden">
+    <div id="prTop"></div><p class="muted" id="prSum" style="margin:10px 0"></p><div id="prMsg"></div>
+    <div class="card hidden" id="prBox" style="margin:12px 0;background:#fbfcfe"></div>
+    <div class="scroll"><table><thead><tr><th>PR</th><th>Purpose / requested by</th><th>Unit / WO</th><th class="num">Lines</th><th class="num">Est. total</th><th>Status</th><th></th></tr></thead><tbody id="prBody"></tbody></table></div>
+  </section>
+  <section id="scrFuel" class="card hidden">
+    <div id="fuTanks"></div><div id="fuMsg"></div><div id="fuPend"></div>
+    <div class="card" id="fuForm" style="margin:12px 0;background:#fbfcfe"></div>
+    <div id="fuFilt"></div><p class="muted" id="fuSum" style="margin:8px 0"></p><div id="fuRates"></div>
+    <div class="scroll"><table><thead><tr><th>Entry</th><th>Kind</th><th class="num">Liters</th><th>Details</th><th>Status</th><th></th></tr></thead><tbody id="fuBody"></tbody></table></div>
+  </section>
   <section id="scrForms" class="card hidden">
     <div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
       <p class="muted" style="margin:0;flex:1;min-width:260px">Download or print a form blank to fill by hand, or type a record's ID to print it filled from the app. To keep a filled form as a file, choose <b>Save as PDF</b> in the print window. Write the App ID on the paper after encoding, and file the signed papers by App ID.</p>
-      <a id="frmAll" class="btn small hidden" href="forms/FSESC-forms-F-01-to-F-06.pdf" download="FSESC forms F-01 to F-06.pdf">Download all forms (PDF)</a>
+      <a id="frmAll" class="btn small hidden" href="forms/FSESC-forms-F-01-to-F-09.pdf" download="FSESC forms F-01 to F-09.pdf">Download all forms (PDF)</a>
     </div>
     <div id="frmMsg"></div>
     <div class="scroll"><table><thead><tr><th style="width:56px">Form</th><th>What it is for</th><th>Print</th></tr></thead><tbody id="frmBody"></tbody></table></div>
@@ -899,7 +915,7 @@
       <div><label>Full name <span class="req">*</span></label><input id="uf_full_name"></div>
       <div><label>Role <span class="req">*</span></label>
         <select id="uf_role" onchange="$('wrapUfOp').classList.toggle('hidden', this.value!=='Operator')">
-          <option value="">— choose —</option><option>Owner</option><option>Board</option><option>Clerk</option><option>Mechanic</option><option>Operator</option></select></div>
+          <option value="">— choose —</option><option>Owner</option><option>Board</option><option>Clerk</option><option>Warehouse</option><option>Mechanic</option><option>Operator</option></select></div>
       <div id="wrapUfOp" class="hidden"><label>Linked operator <span class="req">*</span></label><select id="uf_operator_id"></select></div>
       <div><label>Active</label><select id="uf_active"><option value="true">Yes</option><option value="false">No</option></select></div>
     </div>
@@ -1066,7 +1082,7 @@ var TITLES = { scrHome:['Home','Home'], scrDash:['Home','Dashboard'], scrExpForm
   scrProdForm:['Operations / Shift logs','Shift log entry'], scrProdList:['Operations','Shift logs'], scrUsers:['Administration','Users'], scrMasters:['Administration','Master lists'],
   scrAvail:['Operations','Equipment availability'], scrGaps:['Operations','Unlogged time'], scrDown:['Operations','Downtime log'], scrMaint:['Maintenance','Work orders'],
   scrWO:['Maintenance / Work orders','Work order'], scrPM:['Maintenance','PM schedule'], scrBill:['Finance','Billing & collections'], scrInv:['Finance / Billing','Invoice'],
-  scrLoans:['Finance','Loans'], scrAdv:['Finance','Cash advances'], scrAtt:['People','Attendance'], scrInc:['People','Incentives'], scrFS:['Finance','Financial statements'], scrForms:['Forms','Printable forms'], scrMod:['Module','Dashboard'], scrPerf:['Dashboard','Periods · Daily, MTD, Monthly, YTD, Annual'],
+  scrLoans:['Finance','Loans'], scrAdv:['Finance','Cash advances'], scrAtt:['People','Attendance'], scrInc:['People','Incentives'], scrFS:['Finance','Financial statements'], scrForms:['Forms','Printable forms'], scrMod:['Module','Dashboard'], scrWh:['Warehouse','Stock'], scrPR:['Warehouse','Purchase requests'], scrFuel:['Warehouse','Fuel truck'], scrPerf:['Dashboard','Periods · Daily, MTD, Monthly, YTD, Annual'],
   scrLogin:['',''], scrPin:['',''], scrSetup:['',''] };
 var NAV_OF = {};
 function show(id){
@@ -1093,7 +1109,7 @@ function lastPageOpen(){
   it.go();
 }
 function toggleSide(on){ document.body.classList.toggle('sideOpen', !!on); }
-function showRaw(id){ ['scrLogin','scrSetup','scrPin','scrHome','scrExpForm','scrExpList','scrProdForm','scrProdList','scrUsers','scrMasters','scrAvail','scrGaps','scrDown','scrMaint','scrWO','scrPM','scrBill','scrInv','scrLoans','scrAdv','scrAtt','scrInc','scrDash','scrFS','scrPerf','scrForms','scrMod'].forEach(function(s){ $(s).classList.toggle('hidden', s!==id); }); window.scrollTo(0,0); }
+function showRaw(id){ ['scrLogin','scrSetup','scrPin','scrHome','scrExpForm','scrExpList','scrProdForm','scrProdList','scrUsers','scrMasters','scrAvail','scrGaps','scrDown','scrMaint','scrWO','scrPM','scrBill','scrInv','scrLoans','scrAdv','scrAtt','scrInc','scrDash','scrFS','scrPerf','scrForms','scrMod','scrWh','scrPR','scrFuel'].forEach(function(s){ $(s).classList.toggle('hidden', s!==id); }); window.scrollTo(0,0); }
 function msg(el, type, html){ $(el).innerHTML = html ? '<div class="msg '+type+'">'+html+'</div>' : ''; }
 function list(items){ return '<ul>'+items.map(function(i){return '<li>'+esc(i)+'</li>';}).join('')+'</ul>'; }
 function has(p){ return S.boot && S.boot.perms.indexOf(p) > -1; }
@@ -1204,8 +1220,8 @@ function boot(stay){
     renderTiles(); if (!stay && first) lastPageOpen();
   });
 }
-var APP_VERSION = "1.10.0";
-var RELEASES = [{"v": "1.10.0", "d": "17 Dec 2026", "n": ["Dashboard and Performance are one module: key figures (KPIs) first, compared with the period before; “Periods” view for Daily · MTD · YTD · Annual", "Each module has its own dashboard: Operations, Maintenance, Finance, People (year and month filter)", "Printable forms can be downloaded as PDF"]}, {"v": "1.9.0", "d": "17 Dec 2026", "n": ["Printable forms (F-01 to F-06): print blank for hand-filling, or filled from a record, with signature blocks", "Version number and this What’s new list; a notice when a new version has loaded"]}, {"v": "1.8.0", "d": "17 Dec 2026", "n": ["Refresh keeps the page you were on (forms reopen as their list; Master lists keeps the list)"]}, {"v": "1.7.0", "d": "16 Dec 2026", "n": ["Master lists: government contribution tables, spare parts, fuel stations & cards, lenders", "Customer C001 named Frasec Ventures Corporation; project PRJ001 Pujada Nickel Project"]}, {"v": "1.6.0", "d": "16 Dec 2026", "n": ["Master lists rebuilt: board & shares, equipment / assets, employees (201 file), projects, expense and revenue categories, working shifts, holidays", "Added suppliers, permits & insurance (expiry reminders on the dashboard), positions & pay rates, bank & cash accounts", "Only heavy equipment appears in shift logs and availability"]}, {"v": "1.5.0", "d": "16 Dec 2026", "n": ["+ New entry › Billing opens Prepare billing"]}, {"v": "1.4.0", "d": "16 Dec 2026", "n": ["Dashboard filter by year and month"]}, {"v": "1.3.0", "d": "16 Dec 2026", "n": ["Screens open from this device with no wait while nothing has changed; background refresh", "Font kept with the app", "Data: 2023–2025 expenses imported (616 records)"]}, {"v": "1.2.0", "d": "16 Dec 2026", "n": ["Lists and reports shown at once from the device copy", "Data: 2024–2025 billing imported (48 cutoffs)"]}, {"v": "1.1.0", "d": "16 Dec 2026", "n": ["Faster server and app start; installs with the company logo on phone and desktop"]}, {"v": "1.0.0", "d": "16 Dec 2026", "n": ["FSESC app on Supabase and GitHub Pages: email login, 2026 data imported, edit and delete of voided records"]}];
+var APP_VERSION = "1.11.0";
+var RELEASES = [{"v": "1.11.0", "d": "17 Dec 2026", "n": ["Warehouse module: stock on hand, receipts, issues, returns, opening and physical counts (counts and adjustments need Owner / Board approval)", "Purchase requests: warehouse checks stock before approval; what is in stock is reserved and issued, only the shortfall can be approved for purchase", "Fuel truck: customer-supplied diesel in, dispensing to units out (meter reading), dip readings against the book, fuel rate per unit", "Warehouse dashboard; new Warehouse role; forms F-06 Purchase Request (with stock check), F-07 Issue / Receiving Slip, F-08 Fuel Dispensing Log, F-09 Stock Count Sheet"]}, {"v": "1.10.0", "d": "17 Dec 2026", "n": ["Dashboard and Performance are one module: key figures (KPIs) first, compared with the period before; “Periods” view for Daily · MTD · YTD · Annual", "Each module has its own dashboard: Operations, Maintenance, Finance, People (year and month filter)", "Printable forms can be downloaded as PDF"]}, {"v": "1.9.0", "d": "17 Dec 2026", "n": ["Printable forms (F-01 to F-06): print blank for hand-filling, or filled from a record, with signature blocks", "Version number and this What’s new list; a notice when a new version has loaded"]}, {"v": "1.8.0", "d": "17 Dec 2026", "n": ["Refresh keeps the page you were on (forms reopen as their list; Master lists keeps the list)"]}, {"v": "1.7.0", "d": "16 Dec 2026", "n": ["Master lists: government contribution tables, spare parts, fuel stations & cards, lenders", "Customer C001 named Frasec Ventures Corporation; project PRJ001 Pujada Nickel Project"]}, {"v": "1.6.0", "d": "16 Dec 2026", "n": ["Master lists rebuilt: board & shares, equipment / assets, employees (201 file), projects, expense and revenue categories, working shifts, holidays", "Added suppliers, permits & insurance (expiry reminders on the dashboard), positions & pay rates, bank & cash accounts", "Only heavy equipment appears in shift logs and availability"]}, {"v": "1.5.0", "d": "16 Dec 2026", "n": ["+ New entry › Billing opens Prepare billing"]}, {"v": "1.4.0", "d": "16 Dec 2026", "n": ["Dashboard filter by year and month"]}, {"v": "1.3.0", "d": "16 Dec 2026", "n": ["Screens open from this device with no wait while nothing has changed; background refresh", "Font kept with the app", "Data: 2023–2025 expenses imported (616 records)"]}, {"v": "1.2.0", "d": "16 Dec 2026", "n": ["Lists and reports shown at once from the device copy", "Data: 2024–2025 billing imported (48 cutoffs)"]}, {"v": "1.1.0", "d": "16 Dec 2026", "n": ["Faster server and app start; installs with the company logo on phone and desktop"]}, {"v": "1.0.0", "d": "16 Dec 2026", "n": ["FSESC app on Supabase and GitHub Pages: email login, 2026 data imported, edit and delete of voided records"]}];
 /* ================= PRINTABLE FORMS (hard copies for signatures) =================
    Each form prints blank (to fill by hand) or filled from a record already in the app (by its ID).
    The App ID ties the signed paper to the record: write it on the paper after encoding, file papers by it. */
@@ -1220,8 +1236,14 @@ var FORMS = [
     on:function(){ return has('prod.create') || has('prod.create_own') || has('prod.view'); }, filled:function(){ return has('prod.view'); } },
   { code:'F-05', title:'Work Order / Breakdown Report', sub:'Breakdown or service of a unit, parts and repair time', id:'WO… (work order ID)',
     on:function(){ return has('maint.view') || has('maint.report'); }, filled:function(){ return has('maint.view'); } },
-  { code:'F-06', title:'Purchase Request', sub:'Approval before buying parts, supplies or services (blank form)', id:'',
-    on:function(){ return true; }, filled:function(){ return false; } }
+  { code:'F-06', title:'Purchase Request', sub:'Request → warehouse stock check → approval. Only the shortfall can be bought', id:'PR… (purchase request ID)',
+    on:function(){ return true; }, filled:function(){ return has('pr.create') || has('inv.view') || has('pr.approve'); } },
+  { code:'F-07', title:'Materials Issue / Receiving Slip', sub:'Items released from or received into the warehouse', id:'STK… (stock entry ID)',
+    on:function(){ return has('inv.view'); }, filled:function(){ return has('inv.view'); } },
+  { code:'F-08', title:'Fuel Dispensing Log', sub:'Fuel truck: liters put into each unit, with meter reading and operator signature', id:'Date (yyyy-mm-dd)',
+    on:function(){ return has('inv.view'); }, filled:function(){ return has('inv.view'); } },
+  { code:'F-09', title:'Stock Count Sheet', sub:'Physical count of the warehouse (book quantities not shown)', id:'ALL or an item type',
+    on:function(){ return has('inv.view'); }, filled:function(){ return has('inv.view'); } }
 ];
 function openForms(){
   show('scrForms');
@@ -1255,6 +1277,18 @@ function printForm(code, filled){
       if (!x) return none(); pfShow(code, x, a.limit_days);
     }).listAdvances(S.token, {});
   if (code === 'F-04') return run.withSuccessHandler(function(x){ pfShow(code, x); }).getProduction(S.token, id);
+  if (code === 'F-06') return run.withSuccessHandler(function(x){ pfShow(code, x); }).getPR(S.token, id);
+  if (code === 'F-07') return run.withSuccessHandler(function(r){
+      var x = (r.rows || []).filter(function(m){ return String(m.move_id).toUpperCase() === id; })[0];
+      if (!x) return none(); pfShow(code, x);
+    }).listStockMoves(S.token, { from: '2000-01-01', voided: true });
+  if (code === 'F-08') { if (!/^\d{4}-\d{2}-\d{2}$/.test(id)) return msg('frmMsg', 'err', 'Type the date as yyyy-mm-dd.');
+    return run.withSuccessHandler(function(r){ pfShow(code, { fuel_date: id, rows: r.rows.filter(function(m){ return m.move_type === 'Dispense' && !m.void; }).reverse() }); }).fuelStatus(S.token, { from: id, to: id }); }
+  if (code === 'F-09') return run.withSuccessHandler(function(r){
+      var t = id === 'ALL' ? '' : (r.types || []).filter(function(x){ return x.toUpperCase() === id; })[0];
+      if (id !== 'ALL' && !t) return msg('frmMsg', 'err', 'Type ALL or one of: ' + esc((r.types || []).join(', ')) + '.');
+      pfShow(code, { fuel_date: '', count_type: t || 'All items', rows: r.rows.filter(function(x){ return x.active && (!t || x.item_type === t); }) });
+    }).listStock(S.token, {});
   if (code === 'F-05') return run.withSuccessHandler(function(r){
       var x = (r.rows || []).filter(function(w){ return String(w.wo_id).toUpperCase() === id; })[0];
       if (!x) return none(); pfShow(code, x);
@@ -1299,7 +1333,7 @@ function pfWords(n){   // amount in words, pesos and centavos
 }
 function pfPage(code, r, body){
   var f = FORMS.filter(function(x){ return x.code === code; })[0], logo = (document.querySelector('#side .logo img') || {}).src || '';
-  var idv = r ? (r.expense_id || r.prod_id || r.wo_id || '') : '';
+  var idv = r ? (r.expense_id || r.prod_id || r.wo_id || r.pr_id || r.move_id || r.fuel_date || '') : '';
   var now = new Date().toLocaleString('en-PH', { dateStyle:'medium', timeStyle:'short' });
   return '<div class="pf"><div class="pfHead">' + (logo ? '<img src="' + logo + '" alt="">' : '') +
     '<div class="pfCo"><b>FIVESTAR SOLUTIONS &amp; EQUIPMENT SERVICES CORPORATION</b><div class="pfTitle">' + esc(f.title.toUpperCase()) + '</div></div>' +
@@ -1373,11 +1407,39 @@ function pfShow(code, r, limit){
       pfSign([['Reported by', 'Operator'], ['Repaired by', 'Mechanic'], ['Checked by', 'Foreman / supervisor'], ['Accepted by', 'Unit back in service']]);
   }
   if (code === 'F-06') {
-    b = pfGrid([['Date', ''], ['Needed by', ''], ['Department', ''], ['Unit / project', ''], ['Suggested supplier', '', true]]) +
-      pfTable(['Qty', 'Unit', 'Description / part no.', 'Est. unit cost', 'Est. amount', 'Purpose'], [], 12, ['7%', '8%', '37%', '14%', '14%', '20%']) +
-      pfGrid([['Estimated total (PHP)', ''], ['Budget available?', '☐ Yes   ☐ No']]) +
-      pfSign([['Requested by', 'Requestor'], ['Checked by', 'Bookkeeper / clerk'], ['Approved by', 'Owner / Board']]) +
-      '<p class="pfNote">After buying, encode the expense in the app with this PR’s control no. in “Budget / PR no.”, attach the receipt to F-01, and file both together.</p>';
+    var pl = r ? (r.lines || []).map(function(l){ var fs = r.status === 'For stock check' ? '' : (r.status === 'For approval' ? l.live_from_stock : l.checked.from_stock), tb = r.status === 'For stock check' ? '' : (r.status === 'For approval' ? l.live_to_buy : l.checked.to_buy);
+      return [pfV(l.qty), pfV(l.uom), pfV((l.part_no ? l.part_no + ' · ' : '') + l.description), l.live ? pfV(l.live.on_hand) : (l.not_stocked ? 'n/a' : ''), pfV(fs), pfV(tb),
+        r.status === 'Approved' || r.status === 'Closed' ? pfV(l.approved_buy) : '', pfN(l.est_unit_cost)]; }) : [];
+    b = pfGrid([['Date', r && pfD(r.date)], ['Needed by', r && pfD(r.needed_by)], ['Requested by', r && pfV(r.requested_by)], ['Department', r && pfV(r.department)],
+                ['Unit / work order', r && pfV([r.unit_no, r.wo_id].filter(Boolean).join(' · '))], ['Status in app', r && pfV(r.status)], ['Purpose', r && pfV(r.purpose), true]]) +
+      pfTable(['Qty', 'Unit', 'Part no. / description', 'On hand', 'From stock', 'To buy', 'Approved to buy', 'Est. unit cost'], pl, 10, ['8%', '7%', '33%', '9%', '10%', '9%', '11%', '13%']) +
+      pfGrid([['Estimated total (PHP)', r ? pfN(r.est_total) : ''], ['Stock checked on', r && pfV(r.checked_at)]]) +
+      pfSign([['Requested by', 'Requestor'], ['Stock checked by', 'Warehouse'], ['Approved by', 'Owner / Board'], ['Received by', 'Requestor']]) +
+      '<p class="pfNote">The warehouse fills “On hand”, “From stock” and “To buy” before approval. What is in stock is issued, not bought: only the “To buy” quantity can be approved for purchase. Write this PR no. on the supplier’s receipt and on the F-01 voucher.</p>';
+  }
+  if (code === 'F-07') {
+    var out = r && r.qty_out > 0;
+    b = pfGrid([['Date', r && pfD(r.date)], ['Kind', r && pfV(r.move_type)], ['Purchase request', r && pfV(r.pr_id)], ['DR / SI / slip no.', r && pfV(r.ref_doc)],
+                ['Unit / work order', r && pfV([r.unit_no, r.wo_id].filter(Boolean).join(' · '))], ['Issued to / received from', r && pfV(r.issued_to)]]) +
+      pfTable(['Part no.', 'Description', 'Qty in', 'Qty out', 'Unit cost', 'Amount (PHP)'], r ? [[pfV(r.part_no), pfV(r.description), r.qty_in ? pfV(r.qty_in) : '', r.qty_out ? pfV(r.qty_out) : '', pfN(r.unit_cost), pfN(r.amount)]] : [], 8, ['14%', '38%', '10%', '10%', '13%', '15%']) +
+      pfGrid([['Remarks', r && pfV(r.remarks), true, true]]) +
+      pfSign(out || !r ? [['Requested by', 'Requestor'], ['Issued by', 'Warehouse'], ['Received by', 'Requestor / mechanic'], ['Approved by', 'Owner / Board']] : [['Delivered by', 'Supplier'], ['Received by', 'Warehouse'], ['Checked by', 'Bookkeeper / clerk']]) +
+      '<p class="pfNote">No item leaves or enters the warehouse without this slip. Encode it in the app the same day and write the App ID here.</p>';
+  }
+  if (code === 'F-08') {
+    var fr = r ? (r.rows || []).map(function(m){ return [pfV(m.time), pfV(m.unit_no), pfV(m.meter), pfV(m.liters), pfV(m.operator_id), pfV(m.ref_doc), '']; }) : [];
+    b = pfGrid([['Date', r ? esc(r.fuel_date) : ''], ['Fuel truck', r && r.rows && r.rows[0] ? pfV(r.rows[0].tank) : ''], ['Opening dip (L)', ''], ['Closing dip (L)', '']]) +
+      pfTable(['Time', 'Unit', 'Hour meter / odometer', 'Liters', 'Operator / driver', 'Slip no.', 'Operator signature'], fr, 18, ['9%', '13%', '15%', '10%', '20%', '12%', '21%']) +
+      pfGrid([['Total liters dispensed', r ? pfV((r.rows || []).reduce(function(s, m){ return s + m.liters; }, 0)) : ''], ['Received today (L) / slip no.', '']]) +
+      pfSign([['Dispensed by', 'Fuel truck driver / fuelman'], ['Checked by', 'Warehouse / supervisor'], ['Noted by', 'Owner / Board']]) +
+      '<p class="pfNote">Read the meter before fueling. Encode every line in the app (Warehouse › Fuel truck) the same day; take a dip reading at the start and end of the day.</p>';
+  }
+  if (code === 'F-09') {
+    var cr = r ? (r.rows || []).map(function(x){ return [pfV(x.part_no), pfV(x.description), pfV(x.uom), pfV(x.bin), '', '']; }) : [];
+    b = pfGrid([['Count date', ''], ['Count sheet no.', ''], ['Items', r ? pfV(r.count_type) : ''], ['Page', '____ of ____']]) +
+      pfTable(['Part no.', 'Description', 'Unit', 'Bin', 'Counted qty', 'Remarks'], cr, r ? cr.length + 3 : 22, ['14%', '38%', '8%', '12%', '12%', '16%']) +
+      pfSign([['Counted by', 'Counter'], ['Witnessed by', 'Bookkeeper / clerk'], ['Approved by', 'Owner / Board']]) +
+      '<p class="pfNote">Count what is on the shelf; book quantities are deliberately not printed. Enter the counts in the app (Warehouse › Physical count); differences go to the Owner / Board for approval.</p>';
   }
   $('printArea').innerHTML = pfPage(code, r, b);
   msg('frmMsg', '', '');
@@ -1456,11 +1518,306 @@ function openMod(mod){
         '<div class="kcols">' + d.bars.map(kpiBarsHtml).join('') + '</div>';
     }).moduleDashboard(S.token, mod, opts);
 }
+/* ================= WAREHOUSE · PURCHASE REQUESTS · FUEL TRUCK (v1.11.0) ================= */
+var INV_ICO = {};
+INV_ICO.box = '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>';
+INV_ICO.cart = '<path d="M3 4h2l2.5 11h11L21 7H6.2"/><circle cx="9" cy="19" r="1.6"/><circle cx="17" cy="19" r="1.6"/>';
+INV_ICO.fuel = '<path d="M4 21V5a2 2 0 012-2h6a2 2 0 012 2v16M3 21h12"/><path d="M14 10h2a2 2 0 012 2v4a1.5 1.5 0 003 0V8l-3-3"/><path d="M7 7h4"/>';
+MODS.inv = ['Warehouse', 'Warehouse dashboard'];
+['listStock', 'listStockMoves', 'listPRs', 'fuelStatus'].forEach(function(f){ SWR[f] = 1; });
+NOT_WRITES.getPR = 1;
+var WH = null, PRS = null, PR_ID = null, FUEL = null, PR_RECHK = false;
+function iq(n){ return n === null || n === undefined || n === '' ? '—' : Number(n).toLocaleString('en-PH', { maximumFractionDigits: 3 }); }
+function ierr(box, m){ msg(box, 'err', esc(m && m.message || m)); }
+function ires(box, r, after){ if (!r.ok) return msg(box, 'err', 'Please fix:' + list(r.errors)); msg(box, 'ok', esc(r.message)); if (after) after(r); }
+function invCatalogList(){ return '<datalist id="invCat">' + ((WH && WH.catalog) || []).map(function(c){ return '<option value="' + esc(c.id) + '">' + esc(c.d + (c.u ? ' · ' + c.u : '')) + '</option>'; }).join('') + '</datalist>'; }
+function invLoadCatalog(then){
+  if (WH || !has('inv.view')) return then && then();
+  google.script.run.withSuccessHandler(function(r){ WH = r; then && then(); }).withFailureHandler(function(){ then && then(); }).listStock(S.token, {});
+}
+
+/* ---------------- warehouse stock ---------------- */
+function openWh(){ show('scrWh'); loadWh(); }
+function loadWh(){
+  var f = { search: ($('whQ') || {}).value || '', type: ($('whType') || {}).value || '', low: !!(($('whLow') || {}).checked) };
+  call('listStock', [S.token, f], function(r){
+    WH = r; var man = has('inv.manage'), apr = has('inv.approve');
+    if (!$('whQ')) {
+      $('whTop').innerHTML = '<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">' +
+        '<input id="whQ" placeholder="Search part no., description, bin" style="max-width:260px" onkeydown="if(event.key===\'Enter\')loadWh()">' +
+        '<select id="whType" style="width:auto" onchange="loadWh()"><option value="">All item types</option>' + r.types.map(function(t){ return '<option>' + esc(t) + '</option>'; }).join('') + '</select>' +
+        '<label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="whLow" style="width:auto" onchange="loadWh()"> At or below reorder level</label>' +
+        '<button class="btn ghost small" onclick="loadWh()">Search</button></div>' +
+        (man ? '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px">' +
+          ['Receipt', 'Issue', 'Return', 'Opening count'].map(function(t){ return '<button class="btn small' + (t === 'Issue' ? ' gold' : '') + '" onclick="whForm(\'' + t + '\')">' + ({ Receipt: '+ Receive', Issue: '− Issue', Return: '↩ Return to stock', 'Opening count': 'Opening count' })[t] + '</button>'; }).join('') +
+          '<button class="btn ghost small" onclick="whCount()">Physical count</button><button class="btn ghost small" onclick="whMoves()">Movements</button></div>' : '<div class="row" style="margin-top:10px"><button class="btn ghost small" onclick="whMoves()">Movements</button></div>');
+    }
+    $('whSum').innerHTML = 'Stock value: <span class="total">₱ ' + peso(r.value) + '</span> · ' + r.rows.filter(function(x){ return x.on_hand > 0; }).length + ' items in stock · ' +
+      (r.low ? '<b style="color:#b26a00">' + r.low + ' at or below reorder level</b>' : 'none below reorder level') +
+      (r.catalog.length ? '' : '<br><b>No warehouse items yet.</b> The Owner adds them in Master lists › Warehouse items; then enter each item’s opening count.');
+    $('whPend').innerHTML = r.pending.length ? '<div class="panel" style="margin:10px 0"><h3>Waiting for Owner / Board approval</h3><div class="scroll"><table><thead><tr><th>Entry</th><th>Item</th><th class="num">In</th><th class="num">Out</th><th>Details</th><th></th></tr></thead><tbody>' +
+      r.pending.map(function(m){ return '<tr><td><b>' + esc(m.move_id) + '</b><br><span class="muted">' + esc(m.date) + ' · ' + esc(m.move_type) + '</span></td><td>' + esc(m.part_no) + '</td><td class="num">' + iq(m.qty_in) + '</td><td class="num">' + iq(m.qty_out) + '</td><td>' + esc(m.remarks || m.ref_doc || '') + '<br><span class="muted">by ' + esc(m.created_by) + '</span></td><td style="white-space:nowrap">' +
+        (apr && m.created_by !== S.user.username ? '<button class="btn small" onclick="whAppr(\'' + esc(m.move_id) + '\')">Approve</button> <button class="btn ghost small" onclick="whRej(\'' + esc(m.move_id) + '\')">Reject</button>' : '<span class="muted">Waiting</span>') + '</td></tr>'; }).join('') + '</tbody></table></div></div>' : '';
+    $('whBody').innerHTML = r.rows.map(function(x){
+      return '<tr' + (x.active ? '' : ' class="muted"') + '><td><b>' + esc(x.part_no) + '</b>' + (x.bin ? '<br><span class="muted">' + esc(x.bin) + '</span>' : '') + '</td><td>' + esc(x.description) + '<br><span class="muted">' + esc(x.item_type || '') + (x.equipment_class ? ' · ' + esc(x.equipment_class) : '') + '</span></td>' +
+        '<td class="num"><b>' + iq(x.on_hand) + '</b> <span class="muted">' + esc(x.uom) + '</span></td><td class="num">' + (x.reserved ? iq(x.reserved) : '') + '</td><td class="num">' + iq(x.available) + '</td><td class="num">' + iq(x.reorder_level) + '</td>' +
+        '<td class="num">' + peso(x.avg_cost) + '</td><td class="num">' + peso(x.value) + '</td><td>' + (x.low ? '<span class="pill Returned">Reorder</span>' : '') + (x.pending ? ' <span class="pill Submitted">For approval</span>' : '') + '</td></tr>';
+    }).join('') || '<tr><td colspan="9" class="muted">No items.</td></tr>';
+  }, function(m){ ierr('whMsg', m); });
+}
+function whOpts(list, sel, blank){ return (blank !== undefined ? '<option value="">' + esc(blank) + '</option>' : '') + list.map(function(v){ var id = v.id !== undefined ? v.id : v, t = v.t || v.id || v; return '<option value="' + esc(id) + '"' + (id === sel ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join(''); }
+function whForm(t){
+  var wos = (WH.open_wos || []).map(function(w){ return { id: w.id, t: w.id + ' · ' + w.unit + ' · ' + String(w.problem || '').slice(0, 30) }; });
+  var h = '<h2 style="font-size:15px">' + esc({ Receipt: 'Receive into stock (not from a PR)', Issue: 'Issue from stock (not from a PR)', Return: 'Return to stock', 'Opening count': 'Opening count (needs Owner / Board approval)' }[t]) + '</h2>' + invCatalogList() +
+    '<div class="grid"><div><label>Item (part no.) <span class="req">*</span></label><input id="wm_part_no" list="invCat" placeholder="Type or pick"></div>' +
+    '<div><label>Date <span class="req">*</span></label><input id="wm_date" type="date" value="' + S.boot.today + '" max="' + S.boot.today + '"></div>' +
+    '<div><label>' + (t === 'Opening count' ? 'Counted quantity' : 'Quantity') + ' <span class="req">*</span></label><input id="wm_qty" inputmode="decimal"></div>';
+  if (t === 'Receipt' || t === 'Opening count') h += '<div><label>Unit cost (₱)' + (t === 'Receipt' ? ' <span class="req">*</span>' : '') + '</label><input id="wm_unit_cost" inputmode="decimal" placeholder="' + (t === 'Receipt' ? '0 if free / customer-supplied' : 'blank = standard cost') + '"></div>';
+  if (t === 'Receipt') h += '<div><label>Delivery receipt / sales invoice no. <span class="req">*</span></label><input id="wm_ref_doc"></div><div><label>Expense ID (if already encoded)</label><input id="wm_expense_id" placeholder="EXP-…"></div>';
+  if (t === 'Issue' || t === 'Return') h += '<div><label>Unit</label><select id="wm_unit_no">' + whOpts(WH.units, '', '—') + '</select></div><div><label>Work order</label><select id="wm_wo_id">' + whOpts(wos, '', '—') + '</select></div>' +
+    '<div><label>' + (t === 'Issue' ? 'Received by' : 'Returned by') + '</label><input id="wm_issued_to"></div><div><label>Slip no.</label><input id="wm_ref_doc"></div>';
+  h += '<div class="full"><label>Remarks</label><input id="wm_remarks"></div></div><div id="wmMsg"></div>' +
+    '<div class="row" style="gap:8px"><button class="btn" onclick="whSave(\'' + t + '\')">Save</button><button class="btn ghost" onclick="$(\'whBox\').classList.add(\'hidden\')">Close</button></div>';
+  $('whBox').innerHTML = h; $('whBox').classList.remove('hidden'); $('whBox').scrollIntoView({ behavior: 'smooth' });
+}
+function whSave(t){
+  var d = { move_type: t };
+  ['part_no', 'date', 'qty', 'unit_cost', 'ref_doc', 'expense_id', 'unit_no', 'wo_id', 'issued_to', 'remarks'].forEach(function(k){ if ($('wm_' + k)) d[k] = $('wm_' + k).value; });
+  call('saveStockMove', [S.token, d], function(r){ ires('wmMsg', r, function(){ ['qty', 'unit_cost', 'ref_doc', 'expense_id', 'issued_to', 'remarks'].forEach(function(k){ if ($('wm_' + k)) $('wm_' + k).value = ''; }); loadWh(); }); }, function(m){ ierr('wmMsg', m); });
+}
+function whCount(){
+  var items = (WH.catalog || []);
+  $('whBox').innerHTML = '<h2 style="font-size:15px">Physical count</h2><p class="muted">Count each shelf and type what you find. Book quantities are hidden so the count is not influenced. Items left blank are not counted. Differences go to the Owner / Board for approval before stock changes.</p>' +
+    '<div class="grid"><div><label>Count date <span class="req">*</span></label><input id="wc_date" type="date" value="' + S.boot.today + '" max="' + S.boot.today + '"></div><div><label>Count sheet no. <span class="req">*</span></label><input id="wc_ref"></div></div>' +
+    '<div class="scroll"><table><thead><tr><th>Part no.</th><th>Description</th><th>Bin</th><th class="num">Counted</th></tr></thead><tbody>' +
+    items.map(function(c, i){ var x = (WH.rows || []).filter(function(r){ return r.part_no === c.id; })[0] || {};
+      return '<tr><td><b>' + esc(c.id) + '</b></td><td>' + esc(c.d) + ' <span class="muted">' + esc(c.u) + '</span></td><td class="muted">' + esc(x.bin || '') + '</td><td class="num"><input id="wc_' + i + '" inputmode="decimal" style="max-width:110px;text-align:right"></td></tr>'; }).join('') +
+    '</tbody></table></div><div class="grid"><div class="full"><label>Remarks</label><input id="wc_remarks"></div></div><div id="wcMsg"></div>' +
+    '<div class="row" style="gap:8px"><button class="btn" onclick="whCountSave()">Submit count</button><button class="btn ghost" onclick="pfShow(\'F-09\', { rows: WH.catalog.map(function(c){ return { part_no: c.id, description: c.d, uom: c.u }; }) })">Print count sheet (F-09)</button><button class="btn ghost" onclick="$(\'whBox\').classList.add(\'hidden\')">Close</button></div>';
+  $('whBox').classList.remove('hidden'); $('whBox').scrollIntoView({ behavior: 'smooth' });
+}
+function whCountSave(){
+  var rows = (WH.catalog || []).map(function(c, i){ return { part_no: c.id, counted: $('wc_' + i).value.trim() }; });
+  call('saveStockCount', [S.token, { date: $('wc_date').value, ref_doc: $('wc_ref').value, remarks: $('wc_remarks').value, rows: rows }], function(r){ ires('wcMsg', r, loadWh); }, function(m){ ierr('wcMsg', m); });
+}
+function whAppr(id){ call('approveStockMove', [S.token, id], function(r){ msg('whMsg', 'ok', esc(r.message)); loadWh(); }, function(m){ ierr('whMsg', m); }); }
+function whRej(id){ var x = prompt('Reject ' + id + ' — reason:'); if (x === null) return; call('rejectStockMove', [S.token, id, x], function(r){ msg('whMsg', 'ok', esc(r.message)); loadWh(); }, function(m){ ierr('whMsg', m); }); }
+function whMoves(){
+  var from = ($('wmvFrom') || {}).value || '', to = ($('wmvTo') || {}).value || '';
+  call('listStockMoves', [S.token, { from: from, to: to }], function(r){
+    var apr = has('inv.approve');
+    $('whBox').innerHTML = '<h2 style="font-size:15px">Stock movements</h2><div class="row" style="gap:8px;align-items:center"><input type="date" id="wmvFrom" value="' + r.from + '" style="width:auto"> to <input type="date" id="wmvTo" value="' + r.to + '" style="width:auto"><button class="btn ghost small" onclick="whMoves()">Show</button></div>' +
+      '<div class="scroll"><table><thead><tr><th>Entry</th><th>Item</th><th class="num">In</th><th class="num">Out</th><th class="num">Amount</th><th>For / ref.</th><th>Status</th><th></th></tr></thead><tbody>' +
+      r.rows.map(function(m){ return '<tr><td><b>' + esc(m.move_id) + '</b><br><span class="muted">' + esc(m.date) + ' · ' + esc(m.move_type) + '</span></td><td>' + esc(m.part_no) + '<br><span class="muted">' + esc(m.description) + '</span></td>' +
+        '<td class="num">' + (m.qty_in ? iq(m.qty_in) : '') + '</td><td class="num">' + (m.qty_out ? iq(m.qty_out) : '') + '</td><td class="num">' + peso(m.amount) + '</td>' +
+        '<td>' + esc([m.unit_no, m.wo_id, m.pr_id, m.issued_to].filter(Boolean).join(' · ')) + (m.ref_doc ? '<br><span class="muted">' + esc(m.ref_doc) + '</span>' : '') + '</td><td>' + esc(m.status) + '</td>' +
+        '<td style="white-space:nowrap"><button class="btn ghost small" onclick="pfShow(\'F-07\', WHMV[\'' + esc(m.move_id) + '\'])">Slip</button>' + (apr && m.status === 'Posted' ? ' <button class="btn ghost small" onclick="whVoid(\'' + esc(m.move_id) + '\')">Void</button>' : '') + '</td></tr>'; }).join('') +
+      '</tbody></table></div>' + (r.rows.length ? '' : '<p class="muted">No movements in this period.</p>') + '<button class="btn ghost small" onclick="$(\'whBox\').classList.add(\'hidden\')">Close</button>';
+    WHMV = {}; r.rows.forEach(function(m){ WHMV[m.move_id] = m; });
+    $('whBox').classList.remove('hidden');
+  }, function(m){ ierr('whMsg', m); });
+}
+var WHMV = {};
+function whVoid(id){ var x = prompt('Void ' + id + ' — reason:'); if (x === null) return; call('voidStockMove', [S.token, id, x], function(r){ msg('whMsg', 'ok', esc(r.message)); loadWh(); whMoves(); }, function(m){ ierr('whMsg', m); }); }
+
+/* ---------------- purchase requests ---------------- */
+function openPR(id){ show('scrPR'); if (id) PR_ID = id; invLoadCatalog(function(){ loadPR(); }); }
+function loadPR(){
+  var st = $('prState') ? $('prState').value : 'Open';
+  call('listPRs', [S.token, { status: st, search: ($('prQ') || {}).value || '' }], function(r){
+    PRS = r;
+    if (!$('prState')) $('prTop').innerHTML = '<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><select id="prState" style="width:auto" onchange="loadPR()"><option value="Open">Open (not closed / rejected)</option>' +
+      r.statuses.map(function(s){ return '<option>' + esc(s) + '</option>'; }).join('') + '<option value="">All</option></select>' +
+      '<input id="prQ" placeholder="Search PR, purpose, unit" style="max-width:240px" onkeydown="if(event.key===\'Enter\')loadPR()"><button class="btn ghost small" onclick="loadPR()">Search</button>' +
+      (has('pr.create') ? '<button class="btn gold small" onclick="prNew()">+ New purchase request</button>' : '') + '</div>';
+    $('prSum').innerHTML = r.statuses.map(function(s){ return esc(s) + ': <b>' + (r.counts[s] || 0) + '</b>'; }).join(' · ');
+    $('prBody').innerHTML = r.rows.map(function(p){
+      var pill = { 'For stock check': 'Submitted', 'For approval': 'Returned', Approved: 'Approved', Closed: 'Approved', Rejected: 'Void' }[p.status] || '';
+      return '<tr><td><b>' + esc(p.pr_id) + '</b><br><span class="muted">' + esc(p.date) + (p.needed_by ? ' · need by ' + esc(p.needed_by) : '') + '</span></td><td>' + esc(p.purpose) + '<br><span class="muted">' + esc(p.requested_by) + '</span></td>' +
+        '<td>' + esc([p.unit_no, p.wo_id].filter(Boolean).join(' · ')) + '</td><td class="num">' + p.lines.length + '</td><td class="num">' + peso(p.est_total) + '</td>' +
+        '<td><span class="pill ' + pill + '">' + esc(p.void ? 'Void' : p.status) + '</span></td><td><button class="btn ghost small" onclick="prOpen(\'' + esc(p.pr_id) + '\')">Open</button></td></tr>';
+    }).join('') || '<tr><td colspan="7" class="muted">No purchase requests.</td></tr>';
+    if (PR_ID) prOpen(PR_ID, true);
+  }, function(m){ ierr('prMsg', m); });
+}
+function prLineRow(i, l){
+  l = l || {};
+  return '<tr id="prl_' + i + '"><td><input id="pl_part_' + i + '" list="invCat" value="' + esc(l.part_no || '') + '" placeholder="Part no. (if stocked)" onchange="prFill(' + i + ')"></td>' +
+    '<td><input id="pl_desc_' + i + '" value="' + esc(l.description || '') + '" placeholder="Description"></td><td><input id="pl_qty_' + i + '" inputmode="decimal" value="' + esc(l.qty || '') + '" style="max-width:80px"></td>' +
+    '<td><input id="pl_uom_' + i + '" value="' + esc(l.uom || '') + '" style="max-width:80px"></td><td><input id="pl_cost_' + i + '" inputmode="decimal" value="' + esc(l.est_unit_cost || '') + '" style="max-width:110px"></td>' +
+    '<td><input id="pl_rem_' + i + '" value="' + esc(l.remarks || '') + '"></td></tr>';
+}
+function prFill(i){ var c = ((WH && WH.catalog) || []).filter(function(x){ return x.id === $('pl_part_' + i).value.trim(); })[0]; if (!c) return; if (!$('pl_desc_' + i).value) $('pl_desc_' + i).value = c.d; if (!$('pl_uom_' + i).value) $('pl_uom_' + i).value = c.u; }
+var PR_N = 0, PR_EDIT = null;
+function prNew(p){
+  PR_EDIT = p || null; PR_N = 0;
+  var b = S.boot, ls = p ? p.lines : [{}, {}, {}];
+  $('prBox').innerHTML = '<h2 style="font-size:15px">' + (p ? 'Edit ' + esc(p.pr_id) : 'New purchase request') + '</h2>' + invCatalogList() +
+    '<p class="muted">Pick the part no. for anything the warehouse keeps. The warehouse checks stock first; what is in stock is issued, only the shortfall can be bought.</p>' +
+    '<div class="grid"><div><label>Date <span class="req">*</span></label><input id="pr_date" type="date" value="' + esc(p ? p.date : b.today) + '" max="' + b.today + '"></div>' +
+    '<div><label>Needed by</label><input id="pr_needed_by" type="date" value="' + esc(p ? p.needed_by : '') + '"></div>' +
+    '<div><label>Requested by <span class="req">*</span></label><input id="pr_requested_by" value="' + esc(p ? p.requested_by : S.user.full_name) + '"></div>' +
+    '<div><label>Department</label><select id="pr_department">' + whOpts(b.departments || [], p ? p.department : '', '—') + '</select></div>' +
+    '<div><label>Unit</label><select id="pr_unit_no">' + whOpts(((WH && WH.units) || b.units || []), p ? p.unit_no : '', '—') + '</select></div>' +
+    '<div><label>Work order</label><input id="pr_wo_id" value="' + esc(p ? p.wo_id : '') + '" placeholder="WO-… (if any)"></div>' +
+    '<div class="full"><label>Purpose <span class="req">*</span></label><input id="pr_purpose" value="' + esc(p ? p.purpose : '') + '"></div></div>' +
+    '<div class="scroll"><table><thead><tr><th>Part no.</th><th>Description</th><th>Qty</th><th>Unit</th><th>Est. unit cost</th><th>Remarks</th></tr></thead><tbody id="prLines">' +
+    ls.map(function(l){ return prLineRow(PR_N++, l); }).join('') + '</tbody></table></div>' +
+    '<div class="row" style="gap:8px;margin:8px 0"><button class="btn ghost small" onclick="$(\'prLines\').insertAdjacentHTML(\'beforeend\', prLineRow(PR_N++))">+ Add line</button></div>' +
+    '<div class="grid"><div class="full"><label>Remarks</label><input id="pr_remarks" value="' + esc(p ? p.remarks || '' : '') + '"></div></div><div id="pfMsg2"></div>' +
+    '<div class="row" style="gap:8px"><button class="btn" onclick="prSave()">' + (p ? 'Save changes' : 'Submit for stock check') + '</button><button class="btn ghost" onclick="$(\'prBox\').classList.add(\'hidden\')">Close</button></div>';
+  $('prBox').classList.remove('hidden'); $('prBox').scrollIntoView({ behavior: 'smooth' });
+}
+function prSave(){
+  var d = { pr_id: PR_EDIT ? PR_EDIT.pr_id : '', lines: [] };
+  ['date', 'needed_by', 'requested_by', 'department', 'unit_no', 'wo_id', 'purpose', 'remarks'].forEach(function(k){ d[k] = $('pr_' + k).value; });
+  for (var i = 0; i < PR_N; i++) if ($('pl_qty_' + i)) d.lines.push({ part_no: $('pl_part_' + i).value, description: $('pl_desc_' + i).value, qty: $('pl_qty_' + i).value, uom: $('pl_uom_' + i).value, est_unit_cost: $('pl_cost_' + i).value, remarks: $('pl_rem_' + i).value });
+  call('savePR', [S.token, d], function(r){ ires('pfMsg2', r, function(x){ PR_ID = x.id; loadPR(); }); }, function(m){ ierr('pfMsg2', m); });
+}
+function prOpen(id, keep){
+  var p = (PRS.rows || []).filter(function(x){ return x.pr_id === id; })[0];
+  if (!p) { if (!keep) call('getPR', [S.token, id], function(x){ PRS.rows.push(x); prOpen(id, true); }, function(m){ ierr('prMsg', m); }); else $('prBox').classList.add('hidden'); return; }
+  if (PR_ID !== id) PR_RECHK = false;
+  PR_ID = id;
+  var mine = p.created_by === PRS.me, chk = p.status === 'For stock check' && has('inv.manage'), rechk = p.status === 'For approval' && has('inv.manage') && PR_RECHK,
+      apr = p.status === 'For approval' && has('pr.approve') && !mine && !rechk, act = p.status === 'Approved' && has('inv.manage');
+  var h = '<div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px"><h2 style="font-size:15px;margin:0">' + esc(p.pr_id) + ' · ' + esc(p.purpose) + '</h2>' +
+    '<div class="row" style="gap:6px"><button class="btn ghost small" onclick="pfShow(\'F-06\', PRS.rows.filter(function(x){ return x.pr_id === \'' + esc(p.pr_id) + '\'; })[0])">Print F-06</button>' +
+    (p.status === 'For stock check' && (mine || has('pr.approve')) && !p.void ? '<button class="btn ghost small" onclick="prNew(PRS.rows.filter(function(x){ return x.pr_id === \'' + esc(p.pr_id) + '\'; })[0])">Edit</button>' : '') +
+    (!p.void && ['Closed', 'Rejected'].indexOf(p.status) < 0 && (has('pr.approve') || (mine && p.status === 'For stock check')) ? '<button class="btn ghost small" onclick="prVoid(\'' + esc(p.pr_id) + '\')">Void</button>' : '') +
+    '<button class="btn ghost small" onclick="PR_ID=null;$(\'prBox\').classList.add(\'hidden\')">Close</button></div></div>' +
+    '<p class="muted" style="margin:6px 0">' + esc(p.date) + ' · requested by ' + esc(p.requested_by) + (p.unit_no ? ' · ' + esc(p.unit_no) : '') + (p.wo_id ? ' · ' + esc(p.wo_id) : '') +
+    (p.checked_by ? ' · stock checked by ' + esc(p.checked_by) + ' ' + esc(p.checked_at) : '') + (p.approved_by ? ' · ' + (p.status === 'Rejected' ? 'rejected' : 'approved') + ' by ' + esc(p.approved_by) + ' ' + esc(p.approved_at) : '') +
+    (p.reject_reason ? '<br><b>Reason:</b> ' + esc(p.reject_reason) : '') + '</p>';
+  if (chk || rechk) h += invCatalogList();
+  h += '<div class="scroll"><table><thead><tr><th>#</th><th>Item</th><th class="num">Asked</th><th class="num">On hand</th><th class="num">Available</th><th class="num">From stock</th><th class="num">To buy</th>' +
+    (p.status === 'For approval' || p.status === 'For stock check' ? '' : '<th class="num">Approved to buy</th><th class="num">Issued</th><th class="num">Received</th>') + '<th></th></tr></thead><tbody>';
+  p.lines.forEach(function(l, i){
+    var live = l.live, inApr = p.status === 'For approval' || p.status === 'For stock check';
+    var fs = inApr ? l.live_from_stock : l.checked.from_stock, tb = inApr ? l.live_to_buy : l.checked.to_buy;
+    var item = '<b>' + esc(l.part_no || (l.not_stocked ? 'Not a warehouse item' : 'Not linked yet')) + '</b><br>' + esc(l.description) + ' <span class="muted">' + esc(l.uom || '') + '</span>' + (l.remarks ? '<br><span class="muted">' + esc(l.remarks) + '</span>' : '');
+    if (chk || rechk) item = '<input id="pk_part_' + i + '" list="invCat" value="' + esc(l.part_no) + '" placeholder="Part no." style="max-width:150px"> <label style="display:inline-flex;gap:4px;align-items:center;margin:0;font-size:12px"><input type="checkbox" id="pk_ns_' + i + '" style="width:auto"' + (l.not_stocked ? ' checked' : '') + '> Not a warehouse item</label><br>' + esc(l.description) + ' <span class="muted">' + esc(l.uom || '') + '</span>';
+    var a = '';
+    if (apr) a = (fs > 0 ? '<div class="muted" style="font-size:12px;color:#1d6b3a">Issue ' + iq(fs) + ' from warehouse</div>' : '') +
+      (tb > 0 ? '<label style="margin:0;font-size:12px">Approve to buy (max ' + iq(tb) + ')</label><input id="pa_buy_' + i + '" inputmode="decimal" value="' + tb + '" style="max-width:90px">' : '<span class="muted" style="font-size:12px">' + (fs > 0 ? 'Fully covered by stock: cannot be bought' : '') + '</span>');
+    if (act) {
+      var li = l.checked.from_stock - l.issued, lr = l.approved_buy - l.received;
+      if (li > 1e-9) a += '<div class="row" style="gap:4px;flex-wrap:nowrap"><input id="pi_q_' + i + '" inputmode="decimal" value="' + li + '" style="max-width:70px"><button class="btn small" onclick="prIssue(' + i + ')">Issue</button></div>';
+      if (lr > 1e-9) a += '<button class="btn ghost small" onclick="prRecvForm(' + i + ')">Receive ' + iq(lr) + '</button>';
+      if (!(li > 1e-9) && !(lr > 1e-9)) a += '<span class="muted">' + esc(l.line_status) + '</span>';
+    } else if (!apr && p.status !== 'For approval' && p.status !== 'For stock check') a = '<span class="muted">' + esc(l.line_status) + '</span>';
+    h += '<tr><td>' + l.line_no + '</td><td>' + item + '</td><td class="num">' + iq(l.qty) + '</td><td class="num">' + (live ? iq(live.on_hand) : '—') + '</td><td class="num">' + (live ? iq(live.available) + (live.reserved ? '<br><span class="muted" style="font-size:11px">' + iq(live.reserved) + ' reserved</span>' : '') : '—') + '</td>' +
+      '<td class="num">' + (p.status === 'For stock check' ? '' : iq(fs)) + '</td><td class="num">' + (p.status === 'For stock check' ? '' : '<b>' + iq(tb) + '</b>') + '</td>' +
+      (inApr ? '' : '<td class="num">' + iq(l.approved_buy) + '</td><td class="num">' + iq(l.issued) + '</td><td class="num">' + iq(l.received) + (l.expense_id ? '<br><span class="muted">' + esc(l.expense_id) + '</span>' : '') + '</td>') +
+      '<td>' + a + '</td></tr>';
+  });
+  h += '</tbody></table></div><div id="prRecv"></div><div id="pdMsg"></div>';
+  if (p.status === 'For stock check' && !has('inv.manage')) h += '<p class="muted">Waiting for the warehouse to check stock.</p>';
+  if (p.status === 'For approval' && has('pr.approve') && mine) h += '<p class="muted">Waiting for another approver (you cannot approve your own request).</p>';
+  if (chk || rechk) h += '<div class="row" style="gap:8px;margin-top:8px"><button class="btn" onclick="prCheck()">' + (chk ? 'Record stock check' : 'Save re-check') + '</button>' + (rechk ? '<button class="btn ghost" onclick="PR_RECHK=false;prOpen(PR_ID,true)">Cancel</button>' : '') + '</div>';
+  else if (p.status === 'For approval' && has('inv.manage')) h += '<div class="row" style="margin-top:8px"><button class="btn ghost small" onclick="PR_RECHK=true;prOpen(PR_ID,true)">Warehouse: re-check stock links</button></div>';
+  if (apr) h += '<p class="muted" style="margin:8px 0">Stock figures are live. What the warehouse can supply is reserved and issued; only the shortfall can be approved for purchase.</p>' +
+    '<div class="row" style="gap:8px"><button class="btn" onclick="prApprove()">Approve</button><button class="btn ghost" onclick="prReject()">Reject</button></div>';
+  $('prBox').innerHTML = h; $('prBox').classList.remove('hidden');
+  if (!keep) $('prBox').scrollIntoView({ behavior: 'smooth' });
+}
+function prCur(){ return PRS.rows.filter(function(x){ return x.pr_id === PR_ID; })[0]; }
+function prAfter(r){ ires('pdMsg', r, function(){ PR_RECHK = false; loadPR(); }); }
+function prCheck(){
+  var p = prCur(), links = p.lines.map(function(l, i){ return { line_id: l.line_id, part_no: $('pk_part_' + i).value.trim(), not_stocked: $('pk_ns_' + i).checked }; });
+  call('checkPR', [S.token, p.pr_id, links], prAfter, function(m){ ierr('pdMsg', m); });
+}
+function prApprove(){
+  var p = prCur(), lines = p.lines.map(function(l, i){ return { line_id: l.line_id, buy_qty: $('pa_buy_' + i) ? $('pa_buy_' + i).value : 0, seen_available: l.live ? l.live.available : undefined }; });
+  call('approvePR', [S.token, p.pr_id, { lines: lines }], prAfter, function(m){ ierr('pdMsg', m); });
+}
+function prReject(){ var x = prompt('Reject ' + PR_ID + ' — reason:'); if (x === null) return; call('rejectPR', [S.token, PR_ID, x], prAfter, function(m){ ierr('pdMsg', m); }); }
+function prVoid(id){ var x = prompt('Void ' + id + ' — reason:'); if (x === null) return; call('voidPR', [S.token, id, x], function(r){ PR_ID = null; $('prBox').classList.add('hidden'); msg('prMsg', 'ok', esc(r.message)); loadPR(); }, function(m){ ierr('pdMsg', m); }); }
+function prIssue(i){
+  var p = prCur(), l = p.lines[i], who = prompt('Received by (name):', p.requested_by); if (who === null) return;
+  call('issuePRLine', [S.token, l.line_id, { date: S.boot.today, qty: $('pi_q_' + i).value, issued_to: who }], prAfter, function(m){ ierr('pdMsg', m); });
+}
+function prRecvForm(i){
+  var p = prCur(), l = p.lines[i], left = l.approved_buy - l.received;
+  $('prRecv').innerHTML = '<div class="panel" style="margin:10px 0"><h3>Receive line ' + l.line_no + ': ' + esc(l.part_no || l.description) + '</h3><div class="grid">' +
+    '<div><label>Date <span class="req">*</span></label><input id="rv_date" type="date" value="' + S.boot.today + '" max="' + S.boot.today + '"></div><div><label>Quantity received <span class="req">*</span></label><input id="rv_qty" inputmode="decimal" value="' + left + '"></div>' +
+    '<div><label>Unit cost paid (₱) <span class="req">*</span></label><input id="rv_unit_cost" inputmode="decimal" value="' + (l.est_unit_cost || '') + '"></div><div><label>Delivery receipt / sales invoice no. <span class="req">*</span></label><input id="rv_ref_doc"></div>' +
+    '<div><label>Expense ID (if already encoded)</label><input id="rv_expense_id" placeholder="EXP-…"></div>' +
+    (l.part_no ? '<div><label>Issued to</label><input id="rv_issued_to" value="' + esc(p.requested_by) + '"></div><div class="full"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rv_keep" style="width:auto"> Keep in stock (do not issue to the requester yet)</label></div>' : '') +
+    '</div><div class="row" style="gap:8px"><button class="btn" onclick="prRecv(' + i + ')">Save receipt</button><button class="btn ghost" onclick="$(\'prRecv\').innerHTML=\'\'">Cancel</button></div></div>';
+}
+function prRecv(i){
+  var l = prCur().lines[i], d = { issue_now: !($('rv_keep') && $('rv_keep').checked) };
+  ['date', 'qty', 'unit_cost', 'ref_doc', 'expense_id', 'issued_to'].forEach(function(k){ if ($('rv_' + k)) d[k] = $('rv_' + k).value; });
+  call('receivePRLine', [S.token, l.line_id, d], prAfter, function(m){ ierr('pdMsg', m); });
+}
+
+/* ---------------- fuel truck ---------------- */
+function openFuel(){ show('scrFuel'); loadFuel(); }
+function loadFuel(){
+  var from = ($('fuFrom') || {}).value || '', to = ($('fuTo') || {}).value || '';
+  call('fuelStatus', [S.token, { from: from, to: to }], function(r){
+    FUEL = r; var man = has('inv.manage'), apr = has('inv.approve');
+    $('fuTanks').innerHTML = r.tanks.length ? '<div class="kgrid">' + r.tanks.map(function(t){
+      return '<div class="kcard"><div class="kl">' + esc(t.unit_no) + ' · ' + esc(t.description || '') + '</div><div class="kv">' + iq(t.balance) + ' L</div>' +
+        (t.capacity ? '<div style="margin:8px 0 4px;height:8px;border-radius:4px;background:#e8edf3;overflow:hidden"><i style="display:block;height:100%;background:var(--navy);width:' + Math.max(1, Math.min(100, Math.round(t.pct))) + '%"></i></div><div class="muted" style="font-size:12px">' + Math.round(t.pct) + '% of ' + iq(t.capacity) + ' L</div>' : '<div class="muted">Capacity not set</div>') +
+        '<div class="ks muted">' + (t.last_dip ? 'Last dip ' + esc(t.last_dip.date) + ' ' + esc(t.last_dip.time) + ': ' + iq(t.last_dip.liters) + ' L (' + (t.last_dip.variance >= 0 ? '+' : '') + iq(t.last_dip.variance) + ' L vs book)' : 'No dip reading yet') + '</div></div>'; }).join('') + '</div>'
+      : '<div class="msg warn">No fuel truck enrolled. The Owner adds it in Master lists › Equipment / asset list with asset type <b>Fuel truck</b> and its tank capacity, then enters the opening count here.</div>';
+    if (man && r.tanks.length && !$('fu_kind')) fuForm('Dispense');
+    $('fuPend').innerHTML = r.pending.length ? '<div class="panel" style="margin:10px 0"><h3>Waiting for Owner / Board approval</h3><div class="scroll"><table><thead><tr><th>Entry</th><th>Truck</th><th class="num">Liters</th><th>Details</th><th></th></tr></thead><tbody>' +
+      r.pending.map(function(m){ return '<tr><td><b>' + esc(m.fmove_id) + '</b><br><span class="muted">' + esc(m.date) + ' ' + esc(m.time) + ' · ' + esc(m.move_type) + '</span></td><td>' + esc(m.tank) + '</td><td class="num">' + iq(m.liters) + '</td><td>' + esc(m.remarks) + '<br><span class="muted">by ' + esc(m.created_by) + '</span></td><td style="white-space:nowrap">' +
+        (apr && m.created_by !== S.user.username ? '<button class="btn small" onclick="fuAppr(\'' + esc(m.fmove_id) + '\')">Approve</button> <button class="btn ghost small" onclick="fuRej(\'' + esc(m.fmove_id) + '\')">Reject</button>' : '<span class="muted">Waiting</span>') + '</td></tr>'; }).join('') + '</tbody></table></div></div>' : '';
+    if (!$('fuFrom')) $('fuFilt').innerHTML = '<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><b>Period</b> <input type="date" id="fuFrom" value="' + r.from + '" style="width:auto"> to <input type="date" id="fuTo" value="' + r.to + '" style="width:auto"><button class="btn ghost small" onclick="loadFuel()">Show</button>' +
+      '<button class="btn ghost small" onclick="pfShow(\'F-08\', null)">Blank dispensing log (F-08)</button></div>';
+    $('fuSum').innerHTML = 'Received <b>' + iq(r.sum.received) + ' L</b> · dispensed <b>' + iq(r.sum.dispensed) + ' L</b>' + (r.sum.adjust ? ' · adjustments <b>' + iq(r.sum.adjust) + ' L</b>' : '');
+    $('fuRates').innerHTML = r.rates.length ? '<div class="scroll"><table><thead><tr><th>Unit</th><th class="num">Fills</th><th class="num">Liters</th><th class="num">Meter from</th><th class="num">Meter to</th><th class="num">Fuel rate</th></tr></thead><tbody>' +
+      r.rates.map(function(x){ return '<tr><td><b>' + esc(x.unit_no) + '</b></td><td class="num">' + x.fills + '</td><td class="num">' + iq(x.liters) + '</td><td class="num">' + iq(x.meter_from) + '</td><td class="num">' + iq(x.meter_to) + '</td><td class="num">' + (x.rate === null ? '<span class="muted">needs 2 fills</span>' : '<b>' + iq(x.rate) + '</b> ' + x.unit_label) + '</td></tr>'; }).join('') +
+      '</tbody></table></div><p class="muted" style="font-size:12px">Fuel rate = liters put in after the first fill ÷ meter hours (or km) between the first and last fill in the period.</p>' : '';
+    var byD = {}; r.rows.forEach(function(m){ (byD[m.date] = byD[m.date] || []).push(m); });
+    $('fuBody').innerHTML = r.rows.map(function(m){
+      var d = m.move_type === 'Dispense' ? esc(m.unit_no) + ' · meter ' + iq(m.meter) + (m.operator_id ? ' · ' + esc(m.operator_id) : '')
+            : m.move_type === 'Receipt' ? esc(m.fuel_source) + (m.customer_id ? ' · ' + esc(m.customer_id) : '') + (m.amount ? ' · ₱ ' + peso(m.amount) : '')
+            : m.move_type === 'Dip reading' ? 'Book ' + iq(m.book_liters) + ' L · difference ' + iq(m.variance) + ' L' : esc(m.remarks);
+      var sign = m.move_type === 'Dispense' ? '−' : m.move_type === 'Dip reading' ? '' : (m.liters >= 0 ? '+' : '');
+      return '<tr' + (m.void ? ' class="muted"' : '') + '><td><b>' + esc(m.fmove_id) + '</b><br><span class="muted">' + esc(m.date) + ' ' + esc(m.time) + '</span></td><td>' + esc(m.move_type) + '<br><span class="muted">' + esc(m.tank) + '</span></td>' +
+        '<td class="num">' + sign + iq(Math.abs(m.liters)) + '</td><td>' + d + (m.ref_doc ? '<br><span class="muted">' + esc(m.ref_doc) + '</span>' : '') + '</td><td>' + esc(m.void ? 'Void' : m.status) + '</td>' +
+        '<td>' + (apr && !m.void && m.status === 'Posted' ? '<button class="btn ghost small" onclick="fuVoid(\'' + esc(m.fmove_id) + '\')">Void</button>' : '') + '</td></tr>'; }).join('') || '<tr><td colspan="6" class="muted">No fuel entries in this period.</td></tr>';
+    FUEL.byDate = byD;
+  }, function(m){ ierr('fuMsg', m); });
+}
+function fuForm(kind){
+  var r = FUEL, now = new Date(Date.now() + 8 * 3600e3).toISOString().slice(11, 16), tanks = r.tanks.filter(function(t){ return t.active; }).map(function(t){ return t.unit_no; });
+  var kinds = ['Dispense', 'Receipt', 'Dip reading', 'Opening count'];
+  var h = '<div class="seg" style="margin-bottom:10px">' + kinds.map(function(k){ return '<button class="' + (k === kind ? 'on' : '') + '" onclick="fuForm(\'' + k + '\')">' + ({ Dispense: 'Dispense to unit', Receipt: 'Receive fuel', 'Dip reading': 'Dip reading', 'Opening count': 'Opening count' })[k] + '</button>'; }).join('') + '</div>' +
+    '<input type="hidden" id="fu_kind" value="' + kind + '"><div class="grid">' +
+    '<div><label>Fuel truck <span class="req">*</span></label><select id="fu_tank">' + whOpts(tanks, tanks[0]) + '</select></div>' +
+    '<div><label>Date and time <span class="req">*</span></label><div class="row" style="gap:6px"><input id="fu_date" type="date" value="' + S.boot.today + '" max="' + S.boot.today + '"><input id="fu_time" type="time" value="' + now + '" style="max-width:120px"></div></div>' +
+    '<div><label>' + (kind === 'Dip reading' || kind === 'Opening count' ? 'Liters measured in the tank' : 'Liters') + ' <span class="req">*</span></label><input id="fu_liters" inputmode="decimal"></div>';
+  if (kind === 'Dispense') h += '<div><label>Unit fueled <span class="req">*</span></label><select id="fu_unit_no">' + whOpts(r.units.map(function(u){ return u.id; }), '', '— choose —') + '</select></div>' +
+    '<div><label>Hour meter (SMR) / odometer <span class="req">*</span></label><input id="fu_meter" inputmode="decimal"></div>' +
+    '<div><label>Operator / driver</label><select id="fu_operator_id">' + whOpts(r.operators.map(function(o){ return { id: o.id, t: o.name }; }), '', '—') + '</select></div><div><label>Fuel slip no.</label><input id="fu_ref_doc"></div>';
+  if (kind === 'Receipt') h += '<div><label>Source <span class="req">*</span></label><select id="fu_source" onchange="$(\'fuCust\').classList.toggle(\'hidden\', this.value!==\'Customer-supplied\');$(\'fuBuy\').classList.toggle(\'hidden\', this.value!==\'Purchased\')"><option>Customer-supplied</option><option>Purchased</option></select></div>' +
+    '<div id="fuCust"><label>Customer who supplied it <span class="req">*</span></label><select id="fu_customer_id">' + whOpts(r.customers.map(function(c){ return { id: c.id, t: c.name }; }), r.customers.length === 1 ? r.customers[0].id : '', '— choose —') + '</select></div>' +
+    '<div class="hidden" id="fuBuy"><div><label>Price per liter (₱) <span class="req">*</span></label><input id="fu_unit_price" inputmode="decimal"></div><div><label>Expense ID (if encoded)</label><input id="fu_expense_id" placeholder="EXP-…"></div></div>' +
+    '<div><label>Withdrawal slip / delivery receipt no. <span class="req">*</span></label><input id="fu_ref_doc"></div>';
+  if (kind === 'Dip reading') h += '<div class="full muted" style="font-size:13px">The app compares this with the book. A difference above 0.5 L goes to the Owner / Board as an adjustment.</div>';
+  if (kind === 'Opening count') h += '<div class="full muted" style="font-size:13px">Once per truck, on the first day. Needs Owner / Board approval before it counts.</div>';
+  h += '<div class="full"><label>Remarks</label><input id="fu_remarks"></div></div><div id="fuFMsg"></div><button class="btn" onclick="fuSave()">Save</button>';
+  $('fuForm').innerHTML = h;
+}
+function fuSave(){
+  var d = { move_type: $('fu_kind').value };
+  ['tank', 'date', 'time', 'liters', 'unit_no', 'meter', 'operator_id', 'ref_doc', 'source', 'customer_id', 'unit_price', 'expense_id', 'remarks'].forEach(function(k){ if ($('fu_' + k)) d[k] = $('fu_' + k).value; });
+  call('saveFuelMove', [S.token, d], function(r){ ires('fuFMsg', r, function(){ ['liters', 'meter', 'ref_doc', 'unit_price', 'expense_id', 'remarks'].forEach(function(k){ if ($('fu_' + k)) $('fu_' + k).value = ''; }); loadFuel(); }); }, function(m){ ierr('fuFMsg', m); });
+}
+function fuAppr(id){ call('approveFuelMove', [S.token, id], function(r){ msg('fuMsg', 'ok', esc(r.message)); loadFuel(); }, function(m){ ierr('fuMsg', m); }); }
+function fuRej(id){ var x = prompt('Reject ' + id + ' — reason:'); if (x === null) return; call('rejectFuelMove', [S.token, id, x], function(r){ msg('fuMsg', 'ok', esc(r.message)); loadFuel(); }, function(m){ ierr('fuMsg', m); }); }
+function fuVoid(id){ var x = prompt('Void ' + id + ' — reason:'); if (x === null) return; call('voidFuelMove', [S.token, id, x], function(r){ msg('fuMsg', 'ok', esc(r.message)); loadFuel(); }, function(m){ ierr('fuMsg', m); }); }
 function fillSelect(id, items){ $(id).innerHTML = '<option value="">— choose —</option>' + items.map(function(i){ return '<option>'+esc(i)+'</option>'; }).join(''); }
 
 /* ---------- home ---------- */
 var ICO = {'home':'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>','dash':'<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>','truck':'<path d="M3 17V6h11v11"/><path d="M14 9h4l3 4v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>','gauge':'<path d="M12 14l4-4"/><path d="M3.5 18a9 9 0 1117 0"/>','clock':'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>','alert':'<path d="M12 3l9 16H3z"/><path d="M12 10v4"/><path d="M12 17h.01"/>','wrench':'<path d="M14.7 6.3a4 4 0 00-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 005.4-5.4l-2.5 2.5-2.5-.5-.5-2.5z"/>','cal':'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>','users':'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.5-5 6.5-5s5.7 1.5 6.5 5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.3 0 4 1.3 4.5 4"/>','receipt':'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>','file':'<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>','cash':'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 9v.01M18 15v.01"/>','bank':'<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18"/>','gift':'<rect x="3" y="8" width="18" height="13" rx="1"/><path d="M12 8v13M3 12h18"/><path d="M12 8c-2-4-6-4-6-1s6 1 6 1 6 2 6-1-4-3-6 1"/>','chart':'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>','user':'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>','list':'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>','logout':'<path d="M15 4h4v16h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/>','peso':'<path d="M7 21V3h6a4 4 0 010 8H7"/><path d="M4 7h14M4 10h14"/>','check':'<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>'};
-function ico(n){ return '<svg viewBox="0 0 24 24">' + (ICO[n]||'') + '</svg>'; }
+function ico(n){ return '<svg viewBox="0 0 24 24">' + (ICO[n]||INV_ICO[n]||'') + '</svg>'; }
 function navItems(){
   return [
     { g:'', label:has('dash.view')?'Dashboard':'Home', icon:'home', scr:has('dash.view')?'scrDash':'scrHome', on:true, go:function(){ show('scrHome'); } },
@@ -1482,6 +1839,10 @@ function navItems(){
     { g:'People', label:'Dashboard', icon:'dash', scr:'scrMod:people', on:has('att.view')||has('inc.view'), go:function(){ openMod('people'); }, sub:'KPIs' },
     { g:'People', label:'Attendance', icon:'cal', scr:'scrAtt', on:has('att.view'), go:openAtt, sub:'Daily, per person' },
     { g:'People', label:'Incentives', icon:'gift', scr:'scrInc', on:has('inc.view'), go:openInc, sub:'Per cutoff' },
+    { g:'Warehouse', label:'Dashboard', icon:'dash', scr:'scrMod:inv', on:has('inv.view'), go:function(){ openMod('inv'); }, sub:'KPIs' },
+    { g:'Warehouse', label:'Stock', icon:'box', scr:'scrWh', on:has('inv.view'), go:openWh, sub:'On hand, receive, issue, count' },
+    { g:'Warehouse', label:'Purchase requests', icon:'cart', scr:'scrPR', on:has('pr.create')||has('pr.approve')||has('inv.view'), go:function(){ openPR(); }, sub:'Stock check before approval' },
+    { g:'Warehouse', label:'Fuel truck', icon:'fuel', scr:'scrFuel', on:has('inv.view'), go:openFuel, sub:'Receive, dispense, dip' },
     { g:'Forms', label:'Printable forms', icon:'file', scr:'scrForms', on:true, go:openForms, sub:'Blank or filled, for signatures' },
     { g:'Administration', label:'Users', icon:'user', scr:'scrUsers', on:has('users.manage'), go:function(){ show('scrUsers'); loadUsers(); }, sub:'Logins, roles, PINs' },
     { g:'Administration', label:'Master lists', icon:'list', scr:'scrMasters', on:has('masters.manage'), go:openMasters, sub:'Board, assets, employees, projects' }
