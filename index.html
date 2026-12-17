@@ -266,7 +266,7 @@
     <nav id="nav"></nav>
     <div class="sideUser" id="whoami"></div>
     <div class="navi out" id="btnLogout" onclick="doLogout()"><svg viewBox="0 0 24 24"><path d="M15 4h4v16h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg><span>Log out</span></div>
-    <div class="verLink" onclick="showReleases()">v1.12.1 · What’s new</div>
+    <div class="verLink" onclick="showReleases()">v1.13.0 · What’s new</div>
   </aside>
   <div id="scrim" onclick="toggleSide(false)"></div>
   <div class="content">
@@ -841,10 +841,14 @@
     <p class="muted" style="font-size:12px;margin:6px 0">Click a row to see its months. Billing is grouped by cutoff period; production totals are hours.</p>
     <div id="hsMon"></div><div id="hsRec"></div>
   </section>
+  <section id="scrMeet" class="card hidden"><div id="msTop"></div><div id="msMsg"></div><div id="msBody"></div></section>
+  <section id="scrMtg" class="card hidden"><div id="mgBody"></div></section>
+  <section id="scrAct" class="card hidden"><div id="maTop"></div><p class="muted" id="maSum" style="margin:10px 0"></p><div id="maMsg"></div>
+    <div class="scroll"><table><thead><tr><th>Action</th><th>Responsible</th><th>Due</th><th>Status</th><th>Progress</th><th>Last update</th><th></th></tr></thead><tbody id="maBody"></tbody></table></div></section>
   <section id="scrForms" class="card hidden">
     <div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
       <p class="muted" style="margin:0;flex:1;min-width:260px">Download or print a form blank to fill by hand, or type a record's ID to print it filled from the app. To keep a filled form as a file, choose <b>Save as PDF</b> in the print window. Write the App ID on the paper after encoding, and file the signed papers by App ID.</p>
-      <a id="frmAll" class="btn small hidden" href="forms/FSESC-forms-F-01-to-F-09.pdf" download="FSESC forms F-01 to F-09.pdf">Download all forms (PDF)</a>
+      <a id="frmAll" class="btn small hidden" href="forms/FSESC-forms-F-01-to-F-11.pdf" download="FSESC forms F-01 to F-11.pdf">Download all forms (PDF)</a>
     </div>
     <div id="frmMsg"></div>
     <div class="scroll"><table><thead><tr><th style="width:56px">Form</th><th>What it is for</th><th>Print</th></tr></thead><tbody id="frmBody"></tbody></table></div>
@@ -1091,7 +1095,7 @@ var TITLES = { scrHome:['Home','Home'], scrDash:['Home','Dashboard'], scrExpForm
   scrProdForm:['Operations / Shift logs','Shift log entry'], scrProdList:['Operations','Shift logs'], scrUsers:['Administration','Users'], scrMasters:['Administration','Master lists'],
   scrAvail:['Operations','Equipment availability'], scrGaps:['Operations','Unlogged time'], scrDown:['Operations','Downtime log'], scrMaint:['Maintenance','Work orders'],
   scrWO:['Maintenance / Work orders','Work order'], scrPM:['Maintenance','PM schedule'], scrBill:['Finance','Billing & collections'], scrInv:['Finance / Billing','Invoice'],
-  scrLoans:['Finance','Loans'], scrAdv:['Finance','Cash advances'], scrAtt:['People','Attendance'], scrInc:['People','Incentives'], scrFS:['Finance','Financial statements'], scrForms:['Forms','Printable forms'], scrMod:['Module','Dashboard'], scrWh:['Warehouse','Stock'], scrPR:['Warehouse','Purchase requests'], scrFuel:['Warehouse','Fuel truck'], scrHist:['Administration','Historical data review'], scrPerf:['Dashboard','Periods · Daily, MTD, Monthly, YTD, Annual'],
+  scrLoans:['Finance','Loans'], scrAdv:['Finance','Cash advances'], scrAtt:['People','Attendance'], scrInc:['People','Incentives'], scrFS:['Finance','Financial statements'], scrForms:['Forms','Printable forms'], scrMod:['Module','Dashboard'], scrWh:['Warehouse','Stock'], scrPR:['Warehouse','Purchase requests'], scrFuel:['Warehouse','Fuel truck'], scrHist:['Administration','Historical data review'], scrMeet:['Meetings','Schedule & calendar'], scrMtg:['Meetings','Meeting'], scrAct:['Meetings','Action items'], scrPerf:['Dashboard','Periods · Daily, MTD, Monthly, YTD, Annual'],
   scrLogin:['',''], scrPin:['',''], scrSetup:['',''] };
 var NAV_OF = {};
 function show(id){
@@ -1118,7 +1122,7 @@ function lastPageOpen(){
   it.go();
 }
 function toggleSide(on){ document.body.classList.toggle('sideOpen', !!on); }
-function showRaw(id){ ['scrLogin','scrSetup','scrPin','scrHome','scrExpForm','scrExpList','scrProdForm','scrProdList','scrUsers','scrMasters','scrAvail','scrGaps','scrDown','scrMaint','scrWO','scrPM','scrBill','scrInv','scrLoans','scrAdv','scrAtt','scrInc','scrDash','scrFS','scrPerf','scrForms','scrMod','scrWh','scrPR','scrFuel','scrHist'].forEach(function(s){ $(s).classList.toggle('hidden', s!==id); }); window.scrollTo(0,0); }
+function showRaw(id){ ['scrLogin','scrSetup','scrPin','scrHome','scrExpForm','scrExpList','scrProdForm','scrProdList','scrUsers','scrMasters','scrAvail','scrGaps','scrDown','scrMaint','scrWO','scrPM','scrBill','scrInv','scrLoans','scrAdv','scrAtt','scrInc','scrDash','scrFS','scrPerf','scrForms','scrMod','scrWh','scrPR','scrFuel','scrHist','scrMeet','scrMtg','scrAct'].forEach(function(s){ $(s).classList.toggle('hidden', s!==id); }); window.scrollTo(0,0); }
 function msg(el, type, html){ $(el).innerHTML = html ? '<div class="msg '+type+'">'+html+'</div>' : ''; }
 function list(items){ return '<ul>'+items.map(function(i){return '<li>'+esc(i)+'</li>';}).join('')+'</ul>'; }
 function has(p){ return S.boot && S.boot.perms.indexOf(p) > -1; }
@@ -1229,8 +1233,8 @@ function boot(stay){
     renderTiles(); if (!stay && first) lastPageOpen();
   });
 }
-var APP_VERSION = "1.12.1";
-var RELEASES = [{"v": "1.12.1", "d": "17 Dec 2026", "n": ["New expense category “Down payment” (type Capital, account 1510): part of the asset’s cost, so it shows as a memo line on the income statement instead of an expense, and still counts as cash paid out"]}, {"v": "1.12.0", "d": "17 Dec 2026", "n": ["Historical data review (Owner / Board): every imported record (2023–2025 expenses, 2024–2025 billing, 2026 migration) summarized by dataset, batch, year and month with review progress", "Open any month to verify, flag or correct records in place (billing lines and shift-log activities too); corrections need a reason, follow the normal rules, recompute invoice totals and loan splits, and are kept in the audit log", "Download the records shown as CSV"]}, {"v": "1.11.1", "d": "17 Dec 2026", "n": ["Warehouse item coding: every item gets an item code from its type (SP spare part, FL filter, LB lube / oil, TB tire / battery, WS welding, TL tool, CN consumable, OF office, OT other + 4 digits, e.g. SP-0001), used by stock, PRs and forms", "Part no. is now only the maker’s (OEM) number for equipment and vehicle parts: required for spare parts, not allowed for supplies; the same part no. cannot be entered twice; search by part no. still finds the item"]}, {"v": "1.11.0", "d": "17 Dec 2026", "n": ["Warehouse module: stock on hand, receipts, issues, returns, opening and physical counts (counts and adjustments need Owner / Board approval)", "Purchase requests: warehouse checks stock before approval; what is in stock is reserved and issued, only the shortfall can be approved for purchase", "Fuel truck: customer-supplied diesel in, dispensing to units out (meter reading), dip readings against the book, fuel rate per unit", "Warehouse dashboard; new Warehouse role; forms F-06 Purchase Request (with stock check), F-07 Issue / Receiving Slip, F-08 Fuel Dispensing Log, F-09 Stock Count Sheet"]}, {"v": "1.10.0", "d": "17 Dec 2026", "n": ["Dashboard and Performance are one module: key figures (KPIs) first, compared with the period before; “Periods” view for Daily · MTD · YTD · Annual", "Each module has its own dashboard: Operations, Maintenance, Finance, People (year and month filter)", "Printable forms can be downloaded as PDF"]}, {"v": "1.9.0", "d": "17 Dec 2026", "n": ["Printable forms (F-01 to F-06): print blank for hand-filling, or filled from a record, with signature blocks", "Version number and this What’s new list; a notice when a new version has loaded"]}, {"v": "1.8.0", "d": "17 Dec 2026", "n": ["Refresh keeps the page you were on (forms reopen as their list; Master lists keeps the list)"]}, {"v": "1.7.0", "d": "16 Dec 2026", "n": ["Master lists: government contribution tables, spare parts, fuel stations & cards, lenders", "Customer C001 named Frasec Ventures Corporation; project PRJ001 Pujada Nickel Project"]}, {"v": "1.6.0", "d": "16 Dec 2026", "n": ["Master lists rebuilt: board & shares, equipment / assets, employees (201 file), projects, expense and revenue categories, working shifts, holidays", "Added suppliers, permits & insurance (expiry reminders on the dashboard), positions & pay rates, bank & cash accounts", "Only heavy equipment appears in shift logs and availability"]}, {"v": "1.5.0", "d": "16 Dec 2026", "n": ["+ New entry › Billing opens Prepare billing"]}, {"v": "1.4.0", "d": "16 Dec 2026", "n": ["Dashboard filter by year and month"]}, {"v": "1.3.0", "d": "16 Dec 2026", "n": ["Screens open from this device with no wait while nothing has changed; background refresh", "Font kept with the app", "Data: 2023–2025 expenses imported (616 records)"]}, {"v": "1.2.0", "d": "16 Dec 2026", "n": ["Lists and reports shown at once from the device copy", "Data: 2024–2025 billing imported (48 cutoffs)"]}, {"v": "1.1.0", "d": "16 Dec 2026", "n": ["Faster server and app start; installs with the company logo on phone and desktop"]}, {"v": "1.0.0", "d": "16 Dec 2026", "n": ["FSESC app on Supabase and GitHub Pages: email login, 2026 data imported, edit and delete of voided records"]}];
+var APP_VERSION = "1.13.0";
+var RELEASES = [{"v": "1.13.0", "d": "17 Dec 2026", "n": ["Meetings: regular schedules (weekly, every 2 weeks, monthly or quarterly on a set day) build the meeting calendar; special meetings too", "Each meeting: attendance with quorum check (majority of directors, or of shares for stockholders), agenda and minutes with numbered resolutions, approval of minutes by the Owner / Board", "Action items with owner, due date, progress updates and overdue tracking; open items carry to the next meeting; Meetings dashboard", "Forms F-10 Minutes of Meeting and F-11 Attendance & Agenda Sheet"]}, {"v": "1.12.1", "d": "17 Dec 2026", "n": ["New expense category “Down payment” (type Capital, account 1510): part of the asset’s cost, so it shows as a memo line on the income statement instead of an expense, and still counts as cash paid out"]}, {"v": "1.12.0", "d": "17 Dec 2026", "n": ["Historical data review (Owner / Board): every imported record (2023–2025 expenses, 2024–2025 billing, 2026 migration) summarized by dataset, batch, year and month with review progress", "Open any month to verify, flag or correct records in place (billing lines and shift-log activities too); corrections need a reason, follow the normal rules, recompute invoice totals and loan splits, and are kept in the audit log", "Download the records shown as CSV"]}, {"v": "1.11.1", "d": "17 Dec 2026", "n": ["Warehouse item coding: every item gets an item code from its type (SP spare part, FL filter, LB lube / oil, TB tire / battery, WS welding, TL tool, CN consumable, OF office, OT other + 4 digits, e.g. SP-0001), used by stock, PRs and forms", "Part no. is now only the maker’s (OEM) number for equipment and vehicle parts: required for spare parts, not allowed for supplies; the same part no. cannot be entered twice; search by part no. still finds the item"]}, {"v": "1.11.0", "d": "17 Dec 2026", "n": ["Warehouse module: stock on hand, receipts, issues, returns, opening and physical counts (counts and adjustments need Owner / Board approval)", "Purchase requests: warehouse checks stock before approval; what is in stock is reserved and issued, only the shortfall can be approved for purchase", "Fuel truck: customer-supplied diesel in, dispensing to units out (meter reading), dip readings against the book, fuel rate per unit", "Warehouse dashboard; new Warehouse role; forms F-06 Purchase Request (with stock check), F-07 Issue / Receiving Slip, F-08 Fuel Dispensing Log, F-09 Stock Count Sheet"]}, {"v": "1.10.0", "d": "17 Dec 2026", "n": ["Dashboard and Performance are one module: key figures (KPIs) first, compared with the period before; “Periods” view for Daily · MTD · YTD · Annual", "Each module has its own dashboard: Operations, Maintenance, Finance, People (year and month filter)", "Printable forms can be downloaded as PDF"]}, {"v": "1.9.0", "d": "17 Dec 2026", "n": ["Printable forms (F-01 to F-06): print blank for hand-filling, or filled from a record, with signature blocks", "Version number and this What’s new list; a notice when a new version has loaded"]}, {"v": "1.8.0", "d": "17 Dec 2026", "n": ["Refresh keeps the page you were on (forms reopen as their list; Master lists keeps the list)"]}, {"v": "1.7.0", "d": "16 Dec 2026", "n": ["Master lists: government contribution tables, spare parts, fuel stations & cards, lenders", "Customer C001 named Frasec Ventures Corporation; project PRJ001 Pujada Nickel Project"]}, {"v": "1.6.0", "d": "16 Dec 2026", "n": ["Master lists rebuilt: board & shares, equipment / assets, employees (201 file), projects, expense and revenue categories, working shifts, holidays", "Added suppliers, permits & insurance (expiry reminders on the dashboard), positions & pay rates, bank & cash accounts", "Only heavy equipment appears in shift logs and availability"]}, {"v": "1.5.0", "d": "16 Dec 2026", "n": ["+ New entry › Billing opens Prepare billing"]}, {"v": "1.4.0", "d": "16 Dec 2026", "n": ["Dashboard filter by year and month"]}, {"v": "1.3.0", "d": "16 Dec 2026", "n": ["Screens open from this device with no wait while nothing has changed; background refresh", "Font kept with the app", "Data: 2023–2025 expenses imported (616 records)"]}, {"v": "1.2.0", "d": "16 Dec 2026", "n": ["Lists and reports shown at once from the device copy", "Data: 2024–2025 billing imported (48 cutoffs)"]}, {"v": "1.1.0", "d": "16 Dec 2026", "n": ["Faster server and app start; installs with the company logo on phone and desktop"]}, {"v": "1.0.0", "d": "16 Dec 2026", "n": ["FSESC app on Supabase and GitHub Pages: email login, 2026 data imported, edit and delete of voided records"]}];
 /* ================= PRINTABLE FORMS (hard copies for signatures) =================
    Each form prints blank (to fill by hand) or filled from a record already in the app (by its ID).
    The App ID ties the signed paper to the record: write it on the paper after encoding, file papers by it. */
@@ -1252,7 +1256,11 @@ var FORMS = [
   { code:'F-08', title:'Fuel Dispensing Log', sub:'Fuel truck: liters put into each unit, with meter reading and operator signature', id:'Date (yyyy-mm-dd)',
     on:function(){ return has('inv.view'); }, filled:function(){ return has('inv.view'); } },
   { code:'F-09', title:'Stock Count Sheet', sub:'Physical count of the warehouse (book quantities not shown)', id:'ALL or an item type',
-    on:function(){ return has('inv.view'); }, filled:function(){ return has('inv.view'); } }
+    on:function(){ return has('inv.view'); }, filled:function(){ return has('inv.view'); } },
+  { code:'F-10', title:'Minutes of Meeting', sub:'Attendance, quorum, agenda, discussion, resolutions and action items, for signature', id:'MTG… (meeting ID)',
+    on:function(){ return has('meet.view'); }, filled:function(){ return has('meet.view'); } },
+  { code:'F-11', title:'Attendance & Agenda Sheet', sub:'Signed by each attendee at the meeting; agenda printed from the app', id:'MTG… (meeting ID)',
+    on:function(){ return has('meet.view'); }, filled:function(){ return has('meet.view'); } }
 ];
 function openForms(){
   show('scrForms');
@@ -1287,6 +1295,7 @@ function printForm(code, filled){
     }).listAdvances(S.token, {});
   if (code === 'F-04') return run.withSuccessHandler(function(x){ pfShow(code, x); }).getProduction(S.token, id);
   if (code === 'F-06') return run.withSuccessHandler(function(x){ pfShow(code, x); }).getPR(S.token, id);
+  if (code === 'F-10' || code === 'F-11') return run.withSuccessHandler(function(x){ pfShow(code, x); }).getMeeting(S.token, id);
   if (code === 'F-07') return run.withSuccessHandler(function(r){
       var x = (r.rows || []).filter(function(m){ return String(m.move_id).toUpperCase() === id; })[0];
       if (!x) return none(); pfShow(code, x);
@@ -1342,7 +1351,7 @@ function pfWords(n){   // amount in words, pesos and centavos
 }
 function pfPage(code, r, body){
   var f = FORMS.filter(function(x){ return x.code === code; })[0], logo = (document.querySelector('#side .logo img') || {}).src || '';
-  var idv = r ? (r.expense_id || r.prod_id || r.wo_id || r.pr_id || r.move_id || r.fuel_date || '') : '';
+  var idv = r ? (r.expense_id || r.prod_id || r.wo_id || r.pr_id || r.move_id || r.fuel_date || r.meeting_id || '') : '';
   var now = new Date().toLocaleString('en-PH', { dateStyle:'medium', timeStyle:'short' });
   return '<div class="pf"><div class="pfHead">' + (logo ? '<img src="' + logo + '" alt="">' : '') +
     '<div class="pfCo"><b>FIVESTAR SOLUTIONS &amp; EQUIPMENT SERVICES CORPORATION</b><div class="pfTitle">' + esc(f.title.toUpperCase()) + '</div></div>' +
@@ -1442,6 +1451,27 @@ function pfShow(code, r, limit){
       pfGrid([['Total liters dispensed', r ? pfV((r.rows || []).reduce(function(s, m){ return s + m.liters; }, 0)) : ''], ['Received today (L) / slip no.', '']]) +
       pfSign([['Dispensed by', 'Fuel truck driver / fuelman'], ['Checked by', 'Warehouse / supervisor'], ['Noted by', 'Owner / Board']]) +
       '<p class="pfNote">Read the meter before fueling. Encode every line in the app (Warehouse › Fuel truck) the same day; take a dip reading at the start and end of the day.</p>';
+  }
+  if (code === 'F-10') {
+    var q = r && r.quorum;
+    b = pfGrid([['Meeting', r && pfV(r.title), true], ['Type', r && pfV(r.meeting_type)], ['Date & time', r && pfV(r.date + (r.time ? ' ' + r.time : ''))],
+                ['Venue', r && pfV(r.venue || r.online_link)], ['Status in app', r && pfV(r.status + ' · minutes ' + r.minutes_status)],
+                ['Presiding officer', r && pfV(r.presiding)], ['Secretary', r && pfV(r.secretary)],
+                ['Quorum', r ? (q && q.known ? (q.met ? 'Present — ' : 'NOT present — ') + esc(q.note) : 'Not computed (no Board members enrolled)') : '☐ Present   ☐ Not present', true]]) +
+      pfTable(['Attendee', 'Role', 'Present', 'Proxy'], r ? r.attendees.map(function(a){ return [pfV(a.name), pfV(a.role), a.present ? 'Yes' : 'No', pfV(a.proxy)]; }) : [], r ? r.attendees.length : 6, ['40%', '25%', '12%', '23%']) +
+      pfTable(['#', 'Agenda / discussion', 'Resolution / decision'], r ? r.items.map(function(i){ return [String(i.item_no), '<b>' + pfV(i.agenda) + '</b>' + (i.discussion ? '<br>' + pfV(i.discussion) : ''), (i.resolution_no ? '<b>' + pfV(i.resolution_no) + '</b> ' : '') + pfV(i.resolution)]; }) : [], r ? r.items.length : 6, ['6%', '54%', '40%']) +
+      pfTable(['Action item', 'Responsible', 'Due'], r ? r.actions.map(function(a){ return [pfV(a.action_id + ' · ' + a.task), pfV(a.owner_name), pfV(a.due_date)]; }) : [], r ? Math.max(r.actions.length, 1) : 5, ['60%', '25%', '15%']) +
+      pfSign([['Prepared by', 'Corporate / meeting secretary'], ['Attested by', 'Presiding officer / Chairman'], ['Approved', r && r.approved_by ? 'by ' + r.approved_by + (r.approved_in ? ' in ' + r.approved_in : '') : 'Board, at the next meeting']]) +
+      '<p class="pfNote">Minutes are approved in the app (Meetings) and at the next meeting. Keep the signed copy with the attendance sheet (F-11) of the same App ID.</p>';
+  }
+  if (code === 'F-11') {
+    var at = r ? r.attendees.map(function(a){ return [pfV(a.name), pfV(a.role), pfV(a.proxy), '']; }) : [];
+    b = pfGrid([['Meeting', r && pfV(r.title), true], ['Date & time', r && pfV(r.date + (r.time ? ' ' + r.time : ''))], ['Venue', r && pfV(r.venue || r.online_link)]]) +
+      pfTable(['Name', 'Role', 'Proxy for / by', 'Signature'], at, (r ? at.length : 0) + 6, ['32%', '20%', '20%', '28%']) +
+      '<p style="margin:10px 0 4px;font-weight:700">Agenda</p>' +
+      pfTable(['#', 'Topic'], r ? (r.items.length ? r.items : []).map(function(i){ return [String(i.item_no), pfV(i.agenda)]; }) : [], r ? Math.max(r.items.length, 5) : 8, ['8%', '92%']) +
+      pfSign([['Prepared by', 'Meeting secretary'], ['Noted by', 'Presiding officer']]) +
+      '<p class="pfNote">Each attendee signs on arrival. Proxies are attached. The secretary records attendance in the app the same day.</p>';
   }
   if (code === 'F-09') {
     var cr = r ? (r.rows || []).map(function(x){ return [pfV(x.item_code), pfV(x.description + (x.part_no ? ' (P/N ' + x.part_no + ')' : '')), pfV(x.uom), pfV(x.bin), '', '']; }) : [];
@@ -1935,6 +1965,169 @@ function hsCsv(){
   var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv' }));
   a.download = 'FSESC review ' + r.label.replace(/[^A-Za-z0-9 ]/g, '') + ' ' + HS.sel.year + (HS.mon ? '-' + HS.mon : '') + '.csv'; a.click();
 }
+/* ================= MEETINGS · MINUTES · ACTION ITEMS (v1.13.0) ================= */
+MODS.meet = ['Meetings', 'Meetings dashboard'];
+['meetSchedule', 'listActions'].forEach(function(f){ SWR[f] = 1; });
+NOT_WRITES.getMeeting = 1;
+var MS = null, MG = null, MA = null, MS_TAB = 'cal';
+function mPill(s){ return '<span class="pill ' + ({ Held: 'Approved', Approved: 'Approved', Done: 'Approved', Scheduled: 'Submitted', 'For approval': 'Returned', Draft: 'Submitted', 'In progress': 'Submitted', Open: 'Submitted', Postponed: 'Returned', 'On hold': 'Returned', Cancelled: 'Void' }[s] || '') + '">' + esc(s) + '</span>'; }
+function mBar(p){ p = Math.max(0, Math.min(100, Number(p) || 0)); return '<div style="display:flex;align-items:center;gap:6px;min-width:110px"><div style="flex:1;height:7px;border-radius:4px;background:#e8edf3;overflow:hidden"><i style="display:block;height:100%;width:' + p + '%;background:' + (p === 100 ? 'var(--ok)' : 'var(--navy)') + '"></i></div><span style="font-size:12px">' + p + '%</span></div>'; }
+function mOpt(list, v, blank){ return (blank !== undefined ? '<option value="">' + esc(blank) + '</option>' : '') + list.map(function(x){ return '<option' + (x === v ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join(''); }
+
+/* ---------- calendar & schedules ---------- */
+function openMeet(tab){ show('scrMeet'); if (tab) MS_TAB = tab; loadMeet(); }
+function loadMeet(){
+  var f = { from: ($('msFrom') || {}).value || '', to: ($('msTo') || {}).value || '' };
+  call('meetSchedule', [S.token, f], function(r){
+    MS = r;
+    $('msTop').innerHTML = '<div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><div class="seg"><button class="' + (MS_TAB === 'cal' ? 'on' : '') + '" onclick="MS_TAB=\'cal\';loadMeet()">Calendar</button><button class="' + (MS_TAB === 'ser' ? 'on' : '') + '" onclick="MS_TAB=\'ser\';loadMeet()">Regular schedules</button></div>' +
+      (r.can.secretary ? '<button class="btn gold small" onclick="mNewSpecial()">+ Special meeting</button>' : '') + '</div>' +
+      (r.next ? '<div class="msg info" style="margin-top:10px">Next: <b>' + esc(r.next.title) + '</b> · ' + esc(r.next.date) + (r.next.time ? ' ' + esc(r.next.time) : '') + (r.next.venue ? ' · ' + esc(r.next.venue) : '') + '</div>' : '<div class="msg warn" style="margin-top:10px">No meeting scheduled. ' + (r.can.manage ? 'Set a regular schedule.' : 'Ask the Owner / Board to set a regular schedule.') + '</div>');
+    if (MS_TAB === 'ser') return mSeries();
+    $('msBody').innerHTML = '<div class="row" style="gap:8px;align-items:center;margin:8px 0"><input type="date" id="msFrom" value="' + r.from + '" style="width:auto"> to <input type="date" id="msTo" value="' + r.to + '" style="width:auto"><button class="btn ghost small" onclick="loadMeet()">Show</button></div>' +
+      '<div class="scroll"><table><thead><tr><th>Date</th><th>Meeting</th><th>Status</th><th>Minutes</th><th>Quorum</th><th></th></tr></thead><tbody>' +
+      r.calendar.map(function(c, i){ var past = c.date < S.boot.today;
+        return '<tr' + (c.planned && past ? ' style="opacity:.7"' : '') + '><td style="white-space:nowrap"><b>' + esc(c.date) + '</b>' + (c.time ? '<br><span class="muted">' + esc(c.time) + '</span>' : '') + '</td><td>' + esc(c.title) + '<br><span class="muted">' + esc(c.meeting_type) + (c.venue ? ' · ' + esc(c.venue) : '') + '</span></td>' +
+          '<td>' + mPill(c.status) + (c.planned ? '<br><span class="muted" style="font-size:11px">' + (past ? 'not recorded' : 'from schedule') + '</span>' : '') + '</td><td>' + (c.minutes_status ? mPill(c.minutes_status) : '') + '</td>' +
+          '<td>' + (c.quorum ? (c.quorum.known ? (c.quorum.met ? '<span style="color:var(--ok)">Met</span>' : (c.status === 'Held' ? '<b style="color:var(--bad)">Not met</b>' : '—')) : '—') : '') + '</td>' +
+          '<td>' + (c.meeting_id ? '<button class="btn ghost small" onclick="mOpen(\'' + esc(c.meeting_id) + '\')">Open</button>' : (r.can.secretary ? '<button class="btn ghost small" onclick="mFromCal(' + i + ')">Open / record</button>' : '')) + '</td></tr>'; }).join('') +
+      '</tbody></table></div>' + (r.calendar.length ? '' : '<p class="muted">No meetings in this period.</p>');
+  }, function(m){ ierr('msMsg', m); });
+}
+function mSeries(){
+  var r = MS;
+  $('msBody').innerHTML = '<div class="scroll" style="margin-top:8px"><table><thead><tr><th>Schedule</th><th>Rule</th><th>From</th><th>Venue</th><th>Active</th><th></th></tr></thead><tbody>' +
+    r.series.map(function(s, i){ return '<tr><td><b>' + esc(s.name) + '</b><br><span class="muted">' + esc(s.series_id) + ' · ' + esc(s.meeting_type) + '</span></td><td>' + esc(s.rule) + (s.duration_min ? ' · ' + s.duration_min + ' min' : '') + '</td><td>' + esc(s.start_date) + (s.end_date ? ' to ' + esc(s.end_date) : '') + '</td><td>' + esc(s.venue) + (s.online_link ? '<br><span class="muted">' + esc(s.online_link) + '</span>' : '') + '</td><td>' + (s.active ? 'Yes' : 'No') + '</td>' +
+      '<td>' + (r.can.manage ? '<button class="btn ghost small" onclick="mSerForm(' + i + ')">Edit</button>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+    (r.series.length ? '' : '<p class="muted">No regular schedule yet.</p>') + (r.can.manage ? '<button class="btn small" style="margin-top:8px" onclick="mSerForm(-1)">+ Regular schedule</button>' : '') + '<div id="msSer"></div>';
+}
+function mSerForm(i){
+  var s = i >= 0 ? MS.series[i] : { name: 'Regular Board meeting', meeting_type: 'Regular Board meeting', frequency: 'Monthly', nth: '1st', weekday: 'Monday', time: '09:00', duration_min: 120, start_date: S.boot.today, active: true }, r = MS;
+  $('msSer').innerHTML = '<div class="panel" style="margin:12px 0"><h3>' + (i >= 0 ? 'Edit ' + esc(s.series_id) : 'New regular schedule') + '</h3><div class="grid">' +
+    '<div><label>Name <span class="req">*</span></label><input id="ss_name" value="' + esc(s.name) + '"></div><div><label>Meeting type <span class="req">*</span></label><select id="ss_meeting_type">' + mOpt(r.types, s.meeting_type) + '</select></div>' +
+    '<div><label>How often <span class="req">*</span></label><select id="ss_frequency" onchange="$(\'ssNth\').classList.toggle(\'hidden\', !/Monthly|Quarterly/.test(this.value))">' + mOpt(r.freq, s.frequency) + '</select></div>' +
+    '<div><label>Day <span class="req">*</span></label><div class="row" style="gap:6px"><span id="ssNth" class="' + (/Monthly|Quarterly/.test(s.frequency) ? '' : 'hidden') + '"><select id="ss_nth" style="max-width:110px">' + mOpt(r.nth, s.nth || '1st') + '</select></span><select id="ss_weekday">' + mOpt(r.days, s.weekday) + '</select></div></div>' +
+    '<div><label>Time</label><input id="ss_time" type="time" value="' + esc(s.time) + '"></div><div><label>Duration (minutes)</label><input id="ss_duration_min" inputmode="numeric" value="' + esc(s.duration_min || '') + '"></div>' +
+    '<div><label>First date from <span class="req">*</span></label><input id="ss_start_date" type="date" value="' + esc(s.start_date) + '"></div><div><label>Until (blank = no end)</label><input id="ss_end_date" type="date" value="' + esc(s.end_date || '') + '"></div>' +
+    '<div><label>Venue</label><input id="ss_venue" value="' + esc(s.venue || '') + '"></div><div><label>Online link</label><input id="ss_online_link" value="' + esc(s.online_link || '') + '"></div>' +
+    '<div><label>Active</label><select id="ss_active"><option value="true"' + (s.active ? ' selected' : '') + '>Yes</option><option value="false"' + (s.active ? '' : ' selected') + '>No</option></select></div><div><label>Notes</label><input id="ss_notes" value="' + esc(s.notes || '') + '"></div></div>' +
+    '<div id="ssMsg"></div><div class="row" style="gap:8px"><button class="btn" onclick="mSerSave(\'' + esc(s.series_id || '') + '\')">Save</button>' + (i >= 0 ? '<button class="btn ghost" onclick="mVoid(\'series\',\'' + esc(s.series_id) + '\')">Void</button>' : '') + '</div></div>';
+  $('msSer').scrollIntoView({ behavior: 'smooth' });
+}
+function mSerSave(id){
+  var d = { series_id: id }; ['name', 'meeting_type', 'frequency', 'nth', 'weekday', 'time', 'duration_min', 'start_date', 'end_date', 'venue', 'online_link', 'notes'].forEach(function(k){ d[k] = $('ss_' + k).value; });
+  d.active = $('ss_active').value === 'true';
+  call('saveSeries', [S.token, d], function(r){ ires('ssMsg', r, function(){ loadMeet(); }); }, function(m){ ierr('ssMsg', m); });
+}
+function mFromCal(i){ var c = MS.calendar[i]; call('saveMeeting', [S.token, { series_id: c.series_id, date: c.date, original_date: c.date }], function(r){ if (!r.ok) return msg('msMsg', 'err', list(r.errors)); mOpen(r.id); }, function(m){ ierr('msMsg', m); }); }
+function mNewSpecial(){
+  $('msBody').insertAdjacentHTML('afterbegin', '<div class="panel" id="mSpec" style="margin:10px 0"><h3>Special meeting</h3><div class="grid"><div><label>Type</label><select id="sp_type">' + mOpt(MS.types, 'Special Board meeting') + '</select></div><div><label>Title <span class="req">*</span></label><input id="sp_title" placeholder="e.g. Special Board meeting: backhoe purchase"></div>' +
+    '<div><label>Date <span class="req">*</span></label><input id="sp_date" type="date" value="' + S.boot.today + '"></div><div><label>Time</label><input id="sp_time" type="time"></div><div><label>Venue</label><input id="sp_venue"></div><div><label>Online link</label><input id="sp_link"></div></div><div id="spMsg"></div>' +
+    '<div class="row" style="gap:8px"><button class="btn" onclick="mSpecSave()">Create</button><button class="btn ghost" onclick="$(\'mSpec\').remove()">Cancel</button></div></div>');
+}
+function mSpecSave(){ call('saveMeeting', [S.token, { meeting_type: $('sp_type').value, title: $('sp_title').value, date: $('sp_date').value, time: $('sp_time').value, venue: $('sp_venue').value, online_link: $('sp_link').value, status: 'Scheduled' }],
+  function(r){ if (!r.ok) return msg('spMsg', 'err', 'Please fix:' + list(r.errors)); mOpen(r.id); }, function(m){ ierr('spMsg', m); }); }
+
+/* ---------- one meeting ---------- */
+function mOpen(id){ show('scrMtg'); $('mgBody').innerHTML = '<p class="muted">Loading…</p>'; call('getMeeting', [S.token, id], function(g){ MG = g; mRender(); }, function(m){ $('mgBody').innerHTML = '<div class="msg err">' + esc(m) + '</div>'; }); }
+function mRender(){
+  var g = MG, sec = g.can.secretary && (g.minutes_status === 'Draft' || g.can.manage && g.minutes_status !== 'Approved'), q = g.quorum;
+  $('crumb').textContent = 'Meetings'; $('pageTitle').textContent = g.title + ' · ' + g.date;
+  var h = '<div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><div>' + mPill(g.status) + ' ' + mPill('Minutes: ' + g.minutes_status) + ' <span class="muted">' + esc(g.meeting_id) + '</span></div>' +
+    '<div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn ghost small" onclick="pfShow(\'F-10\', MG)">Print minutes (F-10)</button><button class="btn ghost small" onclick="pfShow(\'F-11\', MG)">Attendance & agenda sheet (F-11)</button><button class="btn ghost small" onclick="openMeet()">← Calendar</button></div></div><div id="mgMsg"></div>';
+  // header
+  h += '<div class="panel" style="margin:12px 0"><h3>Meeting</h3><div class="grid">' +
+    '<div><label>Title</label><input id="mh_title" value="' + esc(g.title) + '"' + (sec ? '' : ' disabled') + '></div><div><label>Type</label><select id="mh_meeting_type"' + (sec ? '' : ' disabled') + '>' + mOpt(g.types, g.meeting_type) + '</select></div>' +
+    '<div><label>Date</label><input id="mh_date" type="date" value="' + esc(g.date) + '"' + (sec ? '' : ' disabled') + '></div><div><label>Time</label><input id="mh_time" type="time" value="' + esc(g.time) + '"' + (sec ? '' : ' disabled') + '></div>' +
+    '<div><label>Venue</label><input id="mh_venue" value="' + esc(g.venue) + '"' + (sec ? '' : ' disabled') + '></div><div><label>Online link</label><input id="mh_online_link" value="' + esc(g.online_link) + '"' + (sec ? '' : ' disabled') + '></div>' +
+    '<div><label>Status</label><select id="mh_status"' + (sec ? '' : ' disabled') + '>' + mOpt(g.statuses, g.status) + '</select></div><div><label>Presiding officer</label><input id="mh_presiding" list="mgPeople" value="' + esc(g.presiding) + '"' + (sec ? '' : ' disabled') + '></div>' +
+    '<div><label>Secretary</label><input id="mh_secretary" list="mgPeople" value="' + esc(g.secretary) + '"' + (sec ? '' : ' disabled') + '></div><div><label>Notes (reason if postponed / cancelled)</label><input id="mh_notes" value="' + esc(g.notes) + '"' + (sec ? '' : ' disabled') + '></div></div>' +
+    '<datalist id="mgPeople">' + g.people.map(function(p){ return '<option value="' + esc(p) + '">'; }).join('') + '</datalist>';
+  // attendance
+  h += '<h3 style="margin-top:14px">Attendance <span class="muted" style="font-weight:400">· ' + (q.known ? (q.met ? '<span style="color:var(--ok)">Quorum met</span>' : '<b style="color:var(--bad)">No quorum</b>') + ' — ' + esc(q.note) : esc(q.note)) + '</span></h3>' +
+    '<table style="width:auto"><thead><tr><th>Name</th><th>Role</th><th>Present</th><th>Proxy (name)</th></tr></thead><tbody id="mgAtt">' +
+    g.attendees.map(function(a, i){ return mAttRow(i, a, sec); }).join('') + '</tbody></table>' +
+    (sec ? '<button class="btn ghost small" style="margin-top:6px" onclick="$(\'mgAtt\').insertAdjacentHTML(\'beforeend\', mAttRow(document.querySelectorAll(\'#mgAtt tr\').length, { role: \'Guest\' }, true))">+ Add attendee / guest</button>' : '') +
+    (sec ? '<div class="row" style="margin-top:10px"><button class="btn" onclick="mSaveHead()">Save meeting & attendance</button></div>' : '') + '</div>';
+  // matters arising
+  if (g.carried.length || g.pending_minutes.length) h += '<div class="panel" style="margin:12px 0"><h3>Matters arising (from earlier meetings)</h3>' +
+    (g.pending_minutes.length ? '<p>Minutes for approval: ' + g.pending_minutes.map(function(p){ return '<a href="#" onclick="mOpen(\'' + esc(p.meeting_id) + '\');return false">' + esc(p.title + ' ' + p.date) + '</a>'; }).join(', ') + '</p>' : '') +
+    (g.carried.length ? '<div class="scroll"><table><thead><tr><th>Action</th><th>Owner</th><th>Due</th><th>Status</th><th>Progress</th><th>Last update</th></tr></thead><tbody>' + g.carried.map(mActRow).join('') + '</tbody></table></div>' : '') + '</div>';
+  // agenda & minutes
+  h += '<div class="panel" style="margin:12px 0"><h3>Agenda & minutes</h3><div id="mgItems">' + (g.items.length ? g.items : [{ agenda: 'Call to order and quorum' }, { agenda: 'Approval of previous minutes' }, { agenda: 'Matters arising / action items' }, { agenda: 'Operations and finance report' }, { agenda: 'Other matters' }]).map(function(it, i){ return mItemBox(i, it, sec); }).join('') + '</div>' +
+    (sec ? '<div class="row" style="gap:8px;margin-top:8px"><button class="btn ghost small" onclick="$(\'mgItems\').insertAdjacentHTML(\'beforeend\', mItemBox(document.querySelectorAll(\'#mgItems .line\').length, {}, true))">+ Agenda item</button><button class="btn" onclick="mSaveItems()">Save minutes</button></div>' : '') + '</div>';
+  // actions
+  h += '<div class="panel" style="margin:12px 0"><h3>Action items from this meeting</h3>' + (g.actions.length ? '<div class="scroll"><table><thead><tr><th>Action</th><th>Owner</th><th>Due</th><th>Status</th><th>Progress</th><th>Last update</th></tr></thead><tbody>' + g.actions.map(mActRow).join('') + '</tbody></table></div>' : '<p class="muted">None yet.</p>') +
+    (g.can.secretary && g.minutes_status !== 'Approved' ? '<div class="grid" style="margin-top:10px"><div class="full"><label>New action: task <span class="req">*</span></label><input id="na_task"></div><div><label>Responsible <span class="req">*</span></label><input id="na_owner" list="mgPeople"></div><div><label>Due date <span class="req">*</span></label><input id="na_due" type="date"></div>' +
+      '<div><label>Priority</label><select id="na_pri">' + mOpt(['Low', 'Normal', 'High', 'Urgent'], 'Normal') + '</select></div><div><label>From agenda item</label><select id="na_item"><option value="">—</option>' + g.items.map(function(i){ return '<option value="' + esc(i.item_id) + '">' + i.item_no + '. ' + esc(i.agenda) + '</option>'; }).join('') + '</select></div></div><button class="btn small" onclick="mAddAct()">Add action item</button>' : '') + '</div>';
+  // approval
+  h += '<div class="panel" style="margin:12px 0"><h3>Minutes approval</h3><p>' + (g.minutes_status === 'Approved' ? 'Approved by <b>' + esc(g.approved_by) + '</b> on ' + esc(g.approved_at) + (g.approved_in ? ' in ' + esc(g.approved_in) : '') + '.' : g.minutes_status === 'For approval' ? 'Waiting for the Owner / Board.' : 'Draft. When the meeting is Held, attendance, presiding officer, secretary and agenda are recorded, submit for approval.') + '</p>' +
+    '<div class="row" style="gap:8px">' + (g.minutes_status === 'Draft' && g.can.secretary ? '<button class="btn" onclick="mMin(\'submit\')">Submit minutes for approval</button>' : '') +
+    (g.minutes_status === 'For approval' && g.can.approve ? '<input id="mgIn" placeholder="Approved in meeting (MTG-…, optional)" style="max-width:260px"><button class="btn" onclick="mMin(\'approve\')">Approve minutes</button><button class="btn ghost" onclick="mMin(\'return\')">Return for changes</button>' : '') +
+    (g.minutes_status === 'For approval' && g.can.manage && !g.can.approve ? '<span class="muted">You submitted these minutes; another Owner / Board member approves them.</span>' : '') +
+    (g.can.manage && g.minutes_status !== 'Approved' ? '<button class="btn ghost" onclick="mVoid(\'meeting\',\'' + esc(g.meeting_id) + '\')">Void meeting</button>' : '') + '</div></div>';
+  $('mgBody').innerHTML = h;
+}
+function mAttRow(i, a, sec){ var dis = sec ? '' : ' disabled'; return '<tr><td><input id="at_n_' + i + '" value="' + esc(a.name || '') + '" list="mgPeople"' + dis + '></td><td><input id="at_r_' + i + '" value="' + esc(a.role || '') + '" style="max-width:140px"' + dis + '></td><td style="text-align:center"><input type="checkbox" id="at_p_' + i + '" style="width:auto"' + (a.present ? ' checked' : '') + dis + '></td><td><input id="at_x_' + i + '" value="' + esc(a.proxy || '') + '"' + dis + '></td></tr>'; }
+function mItemBox(i, it, sec){ var dis = sec ? '' : ' disabled';
+  return '<div class="line"><div class="head"><span>' + (i + 1) + '.' + (it.resolution_no ? ' <span class="pill Approved">' + esc(it.resolution_no) + '</span>' : '') + '</span>' + (sec ? '<label style="margin:0;font-weight:400;font-size:12px"><input type="checkbox" id="it_rm_' + i + '" style="width:auto"> remove</label>' : '') + '</div>' +
+    '<input type="hidden" id="it_id_' + i + '" value="' + esc(it.item_id || '') + '"><label>Agenda topic</label><input id="it_a_' + i + '" value="' + esc(it.agenda || '') + '"' + dis + '>' +
+    '<label>Discussion</label><textarea id="it_d_' + i + '" rows="3"' + dis + '>' + esc(it.discussion || '') + '</textarea><label>Resolution / decision (gets a resolution no.)</label><textarea id="it_r_' + i + '" rows="2"' + dis + '>' + esc(it.resolution || '') + '</textarea></div>'; }
+function mActRow(a){ return '<tr><td><b>' + esc(a.action_id) + '</b> ' + esc(a.task) + '</td><td>' + esc(a.owner_name) + '</td><td style="white-space:nowrap">' + esc(a.due_date) + (a.overdue ? '<br><b style="color:var(--bad);font-size:12px">' + a.days_late + ' day(s) late</b>' : '') + '</td><td>' + mPill(a.status) + '</td><td>' + mBar(a.progress_pct) + '</td><td style="font-size:12px">' + esc(a.last_update) + '</td></tr>'; }
+function mSaveHead(){
+  var d = { meeting_id: MG.meeting_id, attendees: [] }; ['title', 'meeting_type', 'date', 'time', 'venue', 'online_link', 'status', 'presiding', 'secretary', 'notes'].forEach(function(k){ d[k] = $('mh_' + k).value; });
+  for (var i = 0; $('at_n_' + i); i++) d.attendees.push({ name: $('at_n_' + i).value, role: $('at_r_' + i).value, present: $('at_p_' + i).checked, proxy: $('at_x_' + i).value });
+  call('saveMeeting', [S.token, d], function(r){ if (!r.ok) return msg('mgMsg', 'err', 'Please fix:' + list(r.errors)); mOpen(MG.meeting_id); setTimeout(function(){ msg('mgMsg', 'ok', esc(r.message)); }, 400); }, function(m){ ierr('mgMsg', m); });
+}
+function mSaveItems(){
+  var items = []; for (var i = 0; $('it_a_' + i); i++) items.push({ item_id: $('it_id_' + i).value, agenda: $('it_a_' + i).value, discussion: $('it_d_' + i).value, resolution: $('it_r_' + i).value, remove: !!($('it_rm_' + i) && $('it_rm_' + i).checked) });
+  items = items.filter(function(x){ return x.item_id || (!x.remove && (x.agenda || x.discussion || x.resolution)); });
+  call('saveMinutes', [S.token, MG.meeting_id, items], function(r){ if (!r.ok) return msg('mgMsg', 'err', 'Please fix:' + list(r.errors)); var m = r.message; mOpen(MG.meeting_id); setTimeout(function(){ msg('mgMsg', 'ok', esc(m)); }, 400); }, function(m){ ierr('mgMsg', m); });
+}
+function mAddAct(){
+  call('saveAction', [S.token, { meeting_id: MG.meeting_id, task: $('na_task').value, owner_name: $('na_owner').value, due_date: $('na_due').value, priority: $('na_pri').value, item_id: $('na_item').value }],
+    function(r){ if (!r.ok) return msg('mgMsg', 'err', 'Please fix:' + list(r.errors)); var m = r.message; mOpen(MG.meeting_id); setTimeout(function(){ msg('mgMsg', 'ok', esc(m)); }, 400); }, function(m){ ierr('mgMsg', m); });
+}
+function mMin(action){
+  var d = {};
+  if (action === 'approve') d.approved_in = ($('mgIn') || {}).value || '';
+  if (action === 'return') { d.reason = prompt('What must be changed in the minutes?'); if (d.reason === null) return; }
+  call('minutesStatus', [S.token, MG.meeting_id, action, d], function(r){ if (r.ok === false) return msg('mgMsg', 'err', 'Before submitting:' + list(r.errors)); var m = r.message; mOpen(MG.meeting_id); setTimeout(function(){ msg('mgMsg', 'ok', esc(m)); }, 400); }, function(m){ ierr('mgMsg', m); });
+}
+function mVoid(kind, id){ var x = prompt('Void ' + id + ' — reason:'); if (x === null) return; call('voidMeetingRecord', [S.token, kind, id, x], function(r){ msg('msMsg', 'ok', esc(r.message)); openMeet(); }, function(m){ alert(m); }); }
+
+/* ---------- action items tracker ---------- */
+function openAct(){ show('scrAct'); loadAct(); }
+function loadAct(){
+  var f = { view: ($('maView') || {}).value === undefined ? 'open' : $('maView').value, owner: ($('maOwner') || {}).value || '', search: ($('maQ') || {}).value || '' };
+  call('listActions', [S.token, f], function(r){
+    MA = r;
+    if (!$('maView')) $('maTop').innerHTML = '<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><select id="maView" style="width:auto" onchange="loadAct()"><option value="open">Open</option><option value="overdue">Overdue</option><option value="done">Done</option><option value="">All</option></select>' +
+      '<select id="maOwner" style="width:auto" onchange="loadAct()"><option value="">Everyone</option></select><input id="maQ" placeholder="Search task, person, meeting" style="max-width:240px" onkeydown="if(event.key===\'Enter\')loadAct()"><button class="btn ghost small" onclick="loadAct()">Search</button></div>';
+    var cur = $('maOwner').value; $('maOwner').innerHTML = '<option value="">Everyone</option>' + r.owners.map(function(o){ return '<option' + (o === cur ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('');
+    $('maSum').innerHTML = 'Open <b>' + r.counts.open + '</b> · overdue <b style="color:' + (r.counts.overdue ? 'var(--bad)' : 'inherit') + '">' + r.counts.overdue + '</b> · done <b>' + r.counts.done + '</b> of ' + r.counts.total;
+    $('maBody').innerHTML = r.rows.map(function(a, i){
+      return '<tr' + (a.overdue ? ' style="background:#fff5f4"' : '') + '><td><b>' + esc(a.action_id) + '</b> ' + esc(a.task) + '<br><span class="muted" style="font-size:12px">' + esc(a.meeting_title) + ' · ' + esc(a.meeting_date) + ' · ' + esc(a.priority) + '</span></td><td>' + esc(a.owner_name) + '</td>' +
+        '<td style="white-space:nowrap">' + esc(a.due_date) + (a.overdue ? '<br><b style="color:var(--bad);font-size:12px">' + a.days_late + ' day(s) late</b>' : a.status === 'Done' ? '<br><span class="muted" style="font-size:12px">done ' + esc(a.done_date) + (a.on_time === false ? ' (late)' : '') + '</span>' : '') + '</td>' +
+        '<td>' + mPill(a.status) + '</td><td>' + mBar(a.progress_pct) + '</td><td style="font-size:12px;max-width:260px">' + esc(a.last_update) + '</td>' +
+        '<td style="white-space:nowrap">' + (r.can.secretary && a.open ? '<button class="btn small" onclick="maUpd(' + i + ')">Update</button> ' : '') + (a.updates.length ? '<button class="btn ghost small" onclick="$(\'mah_' + i + '\').classList.toggle(\'hidden\')">History (' + a.updates.length + ')</button>' : '') + '</td></tr>' +
+        '<tr id="mah_' + i + '" class="hidden"><td colspan="7" style="background:#f7f9fc">' + a.updates.map(function(u){ return '<div style="font-size:13px;margin:3px 0"><b>' + esc(u.date) + '</b> · ' + esc(u.status) + ' · ' + u.pct + '% · ' + esc(u.note) + ' <span class="muted">(' + esc(u.by) + ')</span></div>'; }).join('') + '</td></tr>' +
+        '<tr id="mau_' + i + '" class="hidden"><td colspan="7"></td></tr>';
+    }).join('') || '<tr><td colspan="7" class="muted">No action items.</td></tr>';
+  }, function(m){ ierr('maMsg', m); });
+}
+function maUpd(i){
+  var a = MA.rows[i], c = $('mau_' + i);
+  c.classList.remove('hidden');
+  c.firstChild.innerHTML = '<div class="grid" style="background:#fbfcfe;padding:10px;border-radius:8px"><div><label>Date</label><input id="mu_date_' + i + '" type="date" value="' + S.boot.today + '" max="' + S.boot.today + '"></div><div><label>Status</label><select id="mu_st_' + i + '">' + mOpt(MA.statuses, a.status === 'Open' ? 'In progress' : a.status) + '</select></div>' +
+    '<div><label>Progress %</label><input id="mu_pct_' + i + '" inputmode="numeric" value="' + a.progress_pct + '"></div><div class="full"><label>What was done / what is blocking</label><input id="mu_note_' + i + '"></div></div>' +
+    '<div class="row" style="gap:8px;margin-top:6px"><button class="btn small" onclick="maSave(' + i + ')">Save update</button><button class="btn ghost small" onclick="$(\'mau_' + i + '\').classList.add(\'hidden\')">Cancel</button></div>';
+}
+function maSave(i){
+  var a = MA.rows[i];
+  call('updateAction', [S.token, a.action_id, { date: $('mu_date_' + i).value, status: $('mu_st_' + i).value, progress_pct: $('mu_pct_' + i).value, note: $('mu_note_' + i).value }],
+    function(r){ if (!r.ok) return msg('maMsg', 'err', 'Please fix:' + list(r.errors)); msg('maMsg', 'ok', esc(r.message)); loadAct(); }, function(m){ ierr('maMsg', m); });
+}
 function fillSelect(id, items){ $(id).innerHTML = '<option value="">— choose —</option>' + items.map(function(i){ return '<option>'+esc(i)+'</option>'; }).join(''); }
 
 /* ---------- home ---------- */
@@ -1965,6 +2158,9 @@ function navItems(){
     { g:'Warehouse', label:'Stock', icon:'box', scr:'scrWh', on:has('inv.view'), go:openWh, sub:'On hand, receive, issue, count' },
     { g:'Warehouse', label:'Purchase requests', icon:'cart', scr:'scrPR', on:has('pr.create')||has('pr.approve')||has('inv.view'), go:function(){ openPR(); }, sub:'Stock check before approval' },
     { g:'Warehouse', label:'Fuel truck', icon:'fuel', scr:'scrFuel', on:has('inv.view'), go:openFuel, sub:'Receive, dispense, dip' },
+    { g:'Meetings', label:'Dashboard', icon:'dash', scr:'scrMod:meet', on:has('meet.view'), go:function(){ openMod('meet'); }, sub:'KPIs' },
+    { g:'Meetings', label:'Schedule & minutes', icon:'cal', scr:'scrMeet', on:has('meet.view'), go:function(){ openMeet(); }, sub:'Calendar, attendance, minutes' },
+    { g:'Meetings', label:'Action items', icon:'check', scr:'scrAct', on:has('meet.view'), go:openAct, sub:'Progress, overdue' },
     { g:'Forms', label:'Printable forms', icon:'file', scr:'scrForms', on:true, go:openForms, sub:'Blank or filled, for signatures' },
     { g:'Administration', label:'Historical data review', icon:'check', scr:'scrHist', on:has('hist.review'), go:openHist, sub:'Check, verify, correct imports' },
     { g:'Administration', label:'Users', icon:'user', scr:'scrUsers', on:has('users.manage'), go:function(){ show('scrUsers'); loadUsers(); }, sub:'Logins, roles, PINs' },
@@ -1991,7 +2187,7 @@ function ctaClick(e){
 function renderTiles(){
   var items = navItems(), nav = $('nav'), g = null;
   nav.innerHTML = '';
-  NAV_OF = { scrPerf:'scrDash', scrExpForm:'scrExpList', scrProdForm:'scrProdList', scrInv:'scrBill', scrWO: has('maint.create') ? 'scrMaint' : 'scrWO', scrHome: has('dash.view') ? 'scrDash' : 'scrHome' };
+  NAV_OF = { scrMtg:'scrMeet', scrPerf:'scrDash', scrExpForm:'scrExpList', scrProdForm:'scrProdList', scrInv:'scrBill', scrWO: has('maint.create') ? 'scrMaint' : 'scrWO', scrHome: has('dash.view') ? 'scrDash' : 'scrHome' };
   items.forEach(function(x){
     if (x.g !== g) { g = x.g; if (g) { var h = document.createElement('div'); h.className = 'navg'; h.textContent = g; nav.appendChild(h); } }
     var d = document.createElement('div'); d.className = 'navi'; d.dataset.scr = x.scr;
