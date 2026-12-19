@@ -3517,7 +3517,8 @@ export function createEngine(ENV) {
   var ITEM_CODES = { 'Spare part': 'SP', 'Filter': 'FL', 'Lubricant / oil': 'LB', 'Tire / battery': 'TB', 'Welding supply': 'WS',
                      'Tool': 'TL', 'Consumable': 'CN', 'Office supply': 'OF', 'Other': 'OT' };
   var PART_NO_TYPES = ['Spare part', 'Filter', 'Tire / battery'];   // equipment / vehicle parts carry the maker's part no.
-  var FLEET_TYPES_ = ['', 'Heavy equipment'];
+  var FLEET_TYPES_ = ['', 'Heavy equipment', 'Vehicle', 'Fuel truck'];   // monitored for availability (shift logs, PA/MA/UA, unlogged time); Owner 19 Dec 2026: all equipment and vehicles
+  function isHeavy_(u) { return ['', 'Heavy equipment'].indexOf(String(u.asset_type || '')) >= 0; }
   /** heavy equipment only: shift logs, availability and unlogged-time use this; other assets (vehicles, office…) do not */
   function isFleet_(u) { return FLEET_TYPES_.indexOf(String(u.asset_type || '')) >= 0; }
   /** shift names from the Working shifts list (falls back to the built-in names if the list is empty) */
@@ -3544,7 +3545,7 @@ export function createEngine(ENV) {
     units: { group: 'Master lists', label: '2. Equipment / asset list', key: 'unit_no', fields: [
       { k: 'unit_no', label: 'Unit / asset no.', req: true },
       { k: 'description', label: 'Description', req: true },
-      { k: 'asset_type', label: 'Asset type (only Heavy equipment appears in shift logs and availability)', req: true, dflt: 'Heavy equipment',
+      { k: 'asset_type', label: 'Asset type (heavy equipment, vehicles and the fuel truck appear in shift logs and availability)', req: true, dflt: 'Heavy equipment',
         options: ['Heavy equipment', 'Vehicle', 'Fuel truck', 'Tool / small equipment', 'Office equipment', 'Building / improvement', 'Other'] },
       { k: 'tank_capacity_l', label: 'Fuel tank capacity (liters; fuel truck only)', type: 'num' },
       { k: 'equipment_class', label: 'Equipment class (same type, make & model; required for heavy equipment)' },
@@ -3716,7 +3717,7 @@ export function createEngine(ENV) {
     var idCheck = function (k, label, ok) { if (rec[k] && ok.indexOf(digits(rec[k]).length) < 0) errors.push(label + ' should have ' + ok.join(' or ') + ' digits.'); };
     var ended = ['Resigned', 'Terminated', 'Retired'];
     if (table === 'units') {
-      if (isFleet_(rec) && !rec.equipment_class) errors.push('Heavy equipment needs an Equipment class (rates are set per class).');
+      if (isHeavy_(rec) && !rec.equipment_class) errors.push('Heavy equipment needs an Equipment class (rates are set per class).');
       if (rec.asset_status === 'Disposed' && rec.active === true) errors.push('A disposed asset must be set to Active = No.');
     }
     if (table === 'operators') {
@@ -4425,7 +4426,7 @@ export function createEngine(ENV) {
       var rate = null, span = null;
       if (withM.length >= 2) { span = invQ_(Number(withM[withM.length - 1].meter) - Number(withM[0].meter));
         var used = withM.slice(1).reduce(function (s, m) { return s + (Number(m.liters) || 0); }, 0); rate = span > 0 ? round2_(used / span) : null; }
-      var heavy = isFleet_(U[k] || {});
+      var heavy = isHeavy_(U[k] || {});
       return { unit_no: k, kind: heavy ? 'h' : 'km', liters: invQ_(lit), fills: inP.length, meter_from: withM.length ? Number(withM[0].meter) : null,
         meter_to: withM.length ? Number(withM[withM.length - 1].meter) : null, span: span, rate: rate, unit_label: heavy ? 'L/h' : 'L/km' };
     }).filter(function (r) { return r.fills; });
@@ -4447,7 +4448,7 @@ export function createEngine(ENV) {
     Object.keys(sum).forEach(function (k) { sum[k] = invQ_(sum[k]); });
     return { tanks: tanks, rows: rows, from: from, to: to, sum: sum, rates: fuelRates_(from, to),
       pending: read_('fuel_moves').filter(function (m) { return m.void !== true && m.status === 'For approval'; }).map(fuelOut_),
-      units: read_('units').filter(function (u) { return u.active === true && u.asset_type !== 'Fuel truck'; }).map(function (u) { return { id: u.unit_no, heavy: isFleet_(u) }; }),
+      units: read_('units').filter(function (u) { return u.active === true && u.asset_type !== 'Fuel truck'; }).map(function (u) { return { id: u.unit_no, heavy: isHeavy_(u) }; }),
       customers: read_('customers').filter(function (c) { return c.active === true; }).map(function (c) { return { id: c.customer_id, name: c.name }; }),
       operators: read_('operators').filter(function (o) { return o.active === true; }).map(function (o) { return { id: o.operator_id, name: o.name }; }) };
   }
