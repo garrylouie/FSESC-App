@@ -4606,7 +4606,7 @@ export function createEngine(ENV) {
     ['Owner', 'Board'].forEach(function (r) { if (PERMS[r].indexOf('hist.review') < 0) PERMS[r].push('hist.review'); });
   })();
 
-  var HIST_BATCHES = { '2023-2025-import': '2023–2025 expenses (spreadsheets)', '2024-2025-import': '2024–2025 billing (spreadsheet)', '2026-import': '2026 (App2027 migration)' };
+  var HIST_BATCHES = { '2023-2025-import': '2023–2025 expenses (spreadsheets)', '2024-2025-import': '2024–2025 billing (spreadsheet)', '2026-import': '2026 (App2027 migration)', '2026-billing-files': 'Oct–Nov 2026 billing files' };
   var HIST_STATUS = ['Not reviewed', 'Verified', 'Corrected', 'Flagged'];
   var HIST_DS = {
     exp: { label: 'Expenses', table: 'expenses', id: 'expense_id', date: 'date', unit: 'php', amt: function (r) { return (Number(r.amount) || 0) + (Number(r.fees) || 0); },
